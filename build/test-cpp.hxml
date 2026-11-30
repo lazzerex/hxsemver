@@ -1,0 +1,7 @@
+-cp src
+-cp test
+-lib utest
+--macro nullSafety("hxsemver")
+-main Main
+-cpp out/cpp
+-cmd ./out/cpp/Main
