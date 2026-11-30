@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hxsemver/hxsemver/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hxsemver/hxsemver/ci.yml?label=CI&logo=githubactions&logoColor=white" alt="CI status" /></a>
+  <a href="https://github.com/lazzerex/hxsemver/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/lazzerex/hxsemver/ci.yml?label=CI&logo=githubactions&logoColor=white" alt="CI status" /></a>
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license" />
   <img src="https://img.shields.io/badge/status-0.1.0-blue" alt="Version 0.1.0" />
 </p>
