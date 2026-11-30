@@ -1,0 +1,85 @@
+package;
+
+import utest.Assert;
+import hxsemver.Version;
+import hxsemver.Range;
+import hxsemver.Semver;
+
+class RangeTest extends utest.Test {
+	function sat(vStr:String, rStr:String, includePre:Bool = false):Bool {
+		return Semver.satisfiesStr(vStr, rStr, false, includePre);
+	}
+
+	function testEmptyAndWildcard() {
+		Assert.isTrue(sat("1.2.3", ""));
+		Assert.isTrue(sat("0.0.0", "*"));
+		Assert.isTrue(sat("5.4.3", "x"));
+		Assert.isTrue(sat("5.4.3", "X"));
+		Assert.isFalse(sat("1.2.3-alpha.1", "*"));
+		Assert.isTrue(sat("1.2.3-alpha.1", "*", true));
+	}
+
+	function testCaretRanges() {
+
+		Assert.isTrue(sat("1.2.3", "^1.2.3"));
+		Assert.isTrue(sat("1.9.9", "^1.2.3"));
+		Assert.isFalse(sat("1.2.2", "^1.2.3"));
+		Assert.isFalse(sat("2.0.0", "^1.2.3"));
+		Assert.isFalse(sat("2.0.0-alpha.1", "^1.2.3"));
+
+		Assert.isTrue(sat("0.2.3", "^0.2.3"));
+		Assert.isTrue(sat("0.2.9", "^0.2.3"));
+		Assert.isFalse(sat("0.3.0", "^0.2.3"));
+		Assert.isFalse(sat("0.2.2", "^0.2.3"));
+
+		Assert.isTrue(sat("0.0.3", "^0.0.3"));
+		Assert.isFalse(sat("0.0.4", "^0.0.3"));
+		Assert.isFalse(sat("0.0.2", "^0.0.3"));
+
+		Assert.isTrue(sat("0.5.0", "^0.x"));
+		Assert.isFalse(sat("1.0.0", "^0.x"));
+		Assert.isTrue(sat("0.0.9", "^0.0.x"));
+		Assert.isFalse(sat("0.1.0", "^0.0.x"));
+	}
+
+	function testTildeRanges() {
+
+		Assert.isTrue(sat("1.2.3", "~1.2.3"));
+		Assert.isTrue(sat("1.2.9", "~1.2.3"));
+		Assert.isFalse(sat("1.3.0", "~1.2.3"));
+		Assert.isFalse(sat("1.2.2", "~1.2.3"));
+
+		Assert.isTrue(sat("1.2.0", "~1.2"));
+		Assert.isFalse(sat("1.3.0", "~1.2"));
+
+		Assert.isTrue(sat("1.9.0", "~1"));
+		Assert.isFalse(sat("2.0.0", "~1"));
+	}
+
+	function testXRangesAndHyphenRanges() {
+		Assert.isTrue(sat("1.0.0", "1.x"));
+		Assert.isTrue(sat("1.9.9", "1.x"));
+		Assert.isFalse(sat("2.0.0", "1.x"));
+
+		Assert.isTrue(sat("1.2.0", "1.2.*"));
+		Assert.isTrue(sat("1.2.99", "1.2.*"));
+		Assert.isFalse(sat("1.3.0", "1.2.*"));
+
+		Assert.isTrue(sat("1.2.3", "1.2.3 - 2.3.4"));
+		Assert.isTrue(sat("2.0.0", "1.2.3 - 2.3.4"));
+		Assert.isTrue(sat("2.3.4", "1.2.3 - 2.3.4"));
+		Assert.isFalse(sat("2.3.5", "1.2.3 - 2.3.4"));
+
+		Assert.isTrue(sat("2.3.9", "1.2.3 - 2.3"));
+		Assert.isFalse(sat("2.4.0", "1.2.3 - 2.3"));
+	}
+
+	function testLogicalAndOrAndNpmPrereleaseRule() {
+		Assert.isTrue(sat("1.4.0", ">=1.2.7 <1.3.0 || >=1.4.0 <1.5.0"));
+		Assert.isFalse(sat("1.3.5", ">=1.2.7 <1.3.0 || >=1.4.0 <1.5.0"));
+
+		Assert.isTrue(sat("1.2.3-alpha.7", ">1.2.3-alpha.3"));
+		Assert.isFalse(sat("3.4.5-alpha.9", ">1.2.3-alpha.3"));
+		Assert.isTrue(sat("3.4.5-alpha.9", ">1.2.3-alpha.3", true));
+	}
+}
