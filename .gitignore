@@ -26,6 +26,7 @@ pypi/build/
 pypi/dist/
 pypi/*.egg-info/
 pypi/hxsemver/_hxsemver.py
+pypi/README.md
 
 # Editors & OS
 .zed/
