@@ -1,0 +1,141 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_type:
+        description: "Release type"
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+      dry_run:
+        description: "Dry run (skip tagging and publishing)"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          registry-url: "https://registry.npmjs.org"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Haxe via Lix
+        run: |
+          npm install -g lix
+          lix download
+
+      - name: Calculate and verify version
+        id: version
+        run: |
+          LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.0.0")
+          BASE="${LATEST_TAG#v}"
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$BASE"
+
+          case "${{ inputs.release_type }}" in
+            major)
+              MAJOR=$((MAJOR + 1))
+              MINOR=0
+              PATCH=0
+              ;;
+            minor)
+              MINOR=$((MINOR + 1))
+              PATCH=0
+              ;;
+            patch)
+              PATCH=$((PATCH + 1))
+              ;;
+          esac
+
+          NEXT_VER="${MAJOR}.${MINOR}.${PATCH}"
+          NEXT_TAG="v${NEXT_VER}"
+
+          echo "current=$LATEST_TAG" >> "$GITHUB_OUTPUT"
+          echo "next=$NEXT_TAG" >> "$GITHUB_OUTPUT"
+          echo "ver=$NEXT_VER" >> "$GITHUB_OUTPUT"
+
+          if git rev-parse "$NEXT_TAG" >/dev/null 2>&1; then
+            echo "::error::Tag $NEXT_TAG already exists"
+            exit 1
+          fi
+
+          HAXELIB_VER=$(node -p "require('./haxelib.json').version")
+          NPM_VER=$(node -p "require('./npm/package.json').version")
+          PY_VER=$(python3 -c "import tomllib; print(tomllib.load(open('pypi/pyproject.toml', 'rb'))['project']['version'])")
+
+          for PAIR in "haxelib.json:$HAXELIB_VER" "npm/package.json:$NPM_VER" "pypi/pyproject.toml:$PY_VER"; do
+            FILE="${PAIR%%:*}"
+            VER="${PAIR##*:}"
+            if [ "$VER" != "$NEXT_VER" ]; then
+              echo "::error::$FILE is at $VER; bump it to $NEXT_VER and push before releasing"
+              exit 1
+            fi
+          done
+
+      - name: Run core tests (Eval, JS, Python)
+        run: |
+          npx haxe build/test-eval.hxml
+          npx haxe build/test-js.hxml
+          npx haxe build/test-python.hxml
+
+      - name: Build Haxelib, npm, and PyPI artifacts
+        run: |
+          mkdir -p dist
+          VER="${{ steps.version.outputs.ver }}"
+
+          zip -r "dist/hxsemver-${VER}-haxelib.zip" haxelib.json src README.md LICENSE CHANGELOG.md
+
+          npx haxe npm/build-npm.hxml
+          (cd npm && npm pack --pack-destination ../dist)
+
+          npx haxe pypi/build-pypi.hxml
+          python3 -m pip install --upgrade build twine
+          python3 -m build pypi --outdir dist
+          twine check dist/*.whl dist/*.tar.gz
+
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          ls -la dist/
+
+      - name: Dry run summary
+        if: ${{ inputs.dry_run == true }}
+        run: |
+          echo "hxsemver Release Dry Run"
+          echo "------------------------"
+          echo "Current tag:  ${{ steps.version.outputs.current }}"
+          echo "Next tag:     ${{ steps.version.outputs.next }}"
+          echo "Checks:       passed (eval, js, python, manifest versions)"
+          echo "Publishing:   SKIPPED (dry run)"
+
+      - name: Create and push tag
+        if: ${{ inputs.dry_run == false }}
+        run: |
+          git tag "${{ steps.version.outputs.next }}"
+          git push origin "${{ steps.version.outputs.next }}"
+
+      - name: Create GitHub Release
+        if: ${{ inputs.dry_run == false }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.next }}
+          name: "hxsemver ${{ steps.version.outputs.next }}"
+          generate_release_notes: true
+          files: dist/*
