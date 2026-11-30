@@ -1,0 +1,6 @@
+-cp src
+-cp test
+-lib utest
+--macro nullSafety("hxsemver")
+-main Main
+--interp
