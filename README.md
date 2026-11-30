@@ -79,16 +79,16 @@ JavaScript/TypeScript and Python.
 
 | Target | Build file | Status | Haxe version | Runtime |
 |---|---|---|---|---|
-| **Eval (`--interp`)** | `build/test-eval.hxml` | Unverified | 4.3.7 | Haxe Eval |
-| **JavaScript (Node)** | `build/test-js.hxml` | Unverified | 4.3.7 | Node.js |
-| **Python 3** | `build/test-python.hxml` | Unverified | 4.3.7 | Python 3.8+ |
-| **JVM** | `build/test-jvm.hxml` | Unverified | 4.3.7 | Java 17+ (`hxjava`) |
-| **C#** | `build/test-cs.hxml` | Unverified | 4.3.7 | Mono / .NET (`hxcs`) |
-| **C++** | `build/test-cpp.hxml` | Unverified | 4.3.7 | `hxcpp` + g++/clang |
-| **HashLink** | `build/test-hl.hxml` | Unverified | 4.3.7 | HashLink (`hl`) |
-| **Lua** | `build/test-lua.hxml` | Unverified | 4.3.7 | Lua 5.3+ |
-| **PHP** | `build/test-php.hxml` | Unverified | 4.3.7 | PHP 8.1+ CLI |
-| **Neko** | `build/test-neko.hxml` | Unverified | 4.3.7 | NekoVM (`neko`) |
+| **Eval (`--interp`)** | `build/test-eval.hxml` | Verified | 4.3.7 | Haxe Eval |
+| **JavaScript (Node)** | `build/test-js.hxml` | Verified | 4.3.7 | Node.js |
+| **Python 3** | `build/test-python.hxml` | Verified | 4.3.7 | Python 3.8+ |
+| **JVM** | `build/test-jvm.hxml` | Verified | 4.3.7 | Java 17+ (`hxjava`) |
+| **C#** | `build/test-cs.hxml` | Verified | 4.3.7 | Mono / .NET (`hxcs`) |
+| **C++** | `build/test-cpp.hxml` | Verified | 4.3.7 | `hxcpp` + g++/clang |
+| **HashLink** | `build/test-hl.hxml` | Verified | 4.3.7 | HashLink (`hl`) |
+| **Lua** | `build/test-lua.hxml` | Verified | 4.3.7 | Lua 5.3+ |
+| **PHP** | `build/test-php.hxml` | Verified | 4.3.7 | PHP 8.1+ CLI |
+| **Neko** | `build/test-neko.hxml` | Verified | 4.3.7 | NekoVM (`neko`) |
 
 Run `bash build/test.sh` locally to execute the shared `utest` suite against every installed toolchain.
 
