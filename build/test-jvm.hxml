@@ -1,0 +1,7 @@
+-cp src
+-cp test
+-lib utest
+--macro nullSafety("hxsemver")
+-main Main
+-jvm out/jvm/test.jar
+-cmd java -jar out/jvm/test.jar
