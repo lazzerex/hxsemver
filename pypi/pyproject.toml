@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "hxsemver"
 version = "0.1.0"
 description = "Spec-compliant SemVer 2.0.0 and npm-style range parser/evaluator compiled from Haxe."
-readme = "../README.md"
+readme = "README.md"
 requires-python = ">=3.8"
 license = {text = "MIT"}
 keywords = ["semver", "version", "range", "haxe"]

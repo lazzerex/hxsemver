@@ -108,6 +108,7 @@ jobs:
           (cd npm && npm pack --pack-destination ../dist)
 
           npx haxe pypi/build-pypi.hxml
+          cp README.md pypi/README.md
           python3 -m pip install --upgrade build twine
           python3 -m build pypi --outdir dist
           twine check dist/*.whl dist/*.tar.gz
