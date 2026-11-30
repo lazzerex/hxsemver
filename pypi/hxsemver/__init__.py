@@ -42,11 +42,11 @@ def neq(a: str, b: str, loose: bool = False) -> bool:
     return bool(_w.neq(a, b, loose))
 
 
-def lt(a: str, b: str, loose: bool = false) -> bool:
+def lt(a: str, b: str, loose: bool = False) -> bool:
     return bool(_w.lt(a, b, loose))
 
 
-def lte(a: str, b: str, loose: bool = false) -> bool:
+def lte(a: str, b: str, loose: bool = False) -> bool:
     return bool(_w.lte(a, b, loose))
 
 
@@ -54,7 +54,7 @@ def gt(a: str, b: str, loose: bool = False) -> bool:
     return bool(_w.gt(a, b, loose))
 
 
-def gte(a: str, b: str, loose: bool = false) -> bool:
+def gte(a: str, b: str, loose: bool = False) -> bool:
     return bool(_w.gte(a, b, loose))
 
 
@@ -102,7 +102,7 @@ def sort(versions: List[str], loose: bool = False) -> List[str]:
     return list(_w.sort(list(versions), loose))
 
 
-def rsort(versions: List[str], loose: bool = false) -> List[str]:
+def rsort(versions: List[str], loose: bool = False) -> List[str]:
     return list(_w.rsort(list(versions), loose))
 
 
@@ -118,7 +118,7 @@ def intersects(
     r1: str,
     r2: str,
     loose: bool = False,
-    include_prerelease: bool = false,
+    include_prerelease: bool = False,
 ) -> bool:
     return bool(_w.intersects(r1, r2, loose, include_prerelease))
 
