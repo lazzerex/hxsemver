@@ -1,0 +1,7 @@
+-cp src
+-cp test
+-lib utest
+--macro nullSafety("hxsemver")
+-main Main
+-python out/python/test.py
+-cmd python3 out/python/test.py
