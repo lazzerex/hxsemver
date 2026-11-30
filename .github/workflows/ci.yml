@@ -31,6 +31,13 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
+      - name: Cache HashLink build
+        if: matrix.target == 'hl'
+        uses: actions/cache@v4
+        with:
+          path: /tmp/hashlink
+          key: hashlink-1.15-${{ runner.os }}
+
       - name: Install target runtimes
         run: |
           case "${{ matrix.target }}" in
@@ -47,10 +54,16 @@ jobs:
               sudo luarocks install luv
               ;;
             hl)
-              sudo apt-get update && sudo apt-get install -y libturbojpeg0-dev libpng-dev libvorbis-dev libopenal-dev libsdl2-dev libmbedtls-dev libuv1-dev
-              curl -fsSL https://github.com/HaxeFoundation/hashlink/releases/download/1.15/hl-1.15.0-linux-amd64.tgz -o /tmp/hl.tgz
-              sudo tar -xzf /tmp/hl.tgz -C /usr/local --strip-components=1
+              sudo apt-get update && sudo apt-get install -y \
+                build-essential git libpng-dev libturbojpeg0-dev libvorbis-dev \
+                libopenal-dev libsdl2-dev libmbedtls-dev libuv1-dev libsqlite3-dev
+              if [ ! -d /tmp/hashlink ]; then
+                git clone --depth 1 --branch 1.15 https://github.com/HaxeFoundation/hashlink.git /tmp/hashlink
+              fi
+              make -C /tmp/hashlink -j"$(nproc)"
+              sudo make -C /tmp/hashlink install
               sudo ldconfig
+              hl --version
               ;;
             cs)
               sudo apt-get update && sudo apt-get install -y mono-complete
