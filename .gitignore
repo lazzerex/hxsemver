@@ -3,6 +3,7 @@ haxe_libraries/*.hxml
 !haxe_libraries/utest.hxml
 .haxe/
 out/
+dist/
 *.hl
 *.n
 *.jar
