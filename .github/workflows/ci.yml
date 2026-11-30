@@ -56,7 +56,8 @@ jobs:
             hl)
               sudo apt-get update && sudo apt-get install -y \
                 build-essential git libpng-dev libturbojpeg0-dev libvorbis-dev \
-                libopenal-dev libsdl2-dev libmbedtls-dev libuv1-dev libsqlite3-dev
+                libopenal-dev libsdl2-dev libmbedtls-dev libuv1-dev libsqlite3-dev \
+                libgl1-mesa-dev libglu1-mesa-dev
               if [ ! -d /tmp/hashlink ]; then
                 git clone --depth 1 --branch 1.15 https://github.com/HaxeFoundation/hashlink.git /tmp/hashlink
               fi
