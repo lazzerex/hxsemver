@@ -1,0 +1,6 @@
+-cp src
+-cp npm
+--macro nullSafety("hxsemver")
+-D js-es=6
+-js npm/dist/hxsemver.cjs
+HxSemverJsWrapper
