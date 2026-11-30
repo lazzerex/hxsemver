@@ -1,0 +1,11 @@
+{
+  "name": "hxsemver",
+  "url": "https://github.com/hxsemver/hxsemver",
+  "license": "MIT",
+  "tags": ["semver", "version", "parser", "cross", "range", "npm"],
+  "description": "Spec-compliant SemVer 2.0.0 and npm-style range parser/evaluator for all Haxe targets.",
+  "version": "0.1.0",
+  "classPath": "src/",
+  "releasenote": "Initial full implementation across 10 Haxe targets, npm, and PyPI.",
+  "contributors": ["hxsemver"]
+}
