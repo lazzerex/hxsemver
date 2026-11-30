@@ -1,0 +1,34 @@
+# Haxe & Lix
+haxe_libraries/*.hxml
+!haxe_libraries/utest.hxml
+.haxe/
+out/
+*.hl
+*.n
+*.jar
+*.exe
+*.zip
+
+# Node / npm
+node_modules/
+npm/dist/
+npm/*.tgz
+npm-debug.log*
+
+# Python / PyPI
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+pypi/build/
+pypi/dist/
+pypi/*.egg-info/
+pypi/hxsemver/_hxsemver.py
+
+# Editors & OS
+.zed/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
