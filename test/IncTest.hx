@@ -1,0 +1,87 @@
+package;
+
+import utest.Assert;
+import hxsemver.Version;
+import hxsemver.Semver;
+
+class IncTest extends utest.Test {
+	function mustParse(s:String):Version {
+		return switch (Version.parse(s)) {
+			case Ok(v): v;
+			case Err(e):
+				Assert.fail("Failed parse: " + s);
+				new Version("0", "0", "0");
+		};
+	}
+
+	function mustInc(vStr:String, rel:ReleaseType, ?id:String):String {
+		var v = mustParse(vStr);
+		return switch (Semver.inc(v, rel, id)) {
+			case Ok(res): res.toString();
+			case Err(e):
+				Assert.fail("Failed inc: " + vStr);
+				"";
+		};
+	}
+
+	function testStandardIncrements() {
+		Assert.equals("2.0.0", mustInc("1.2.3", Major));
+		Assert.equals("1.3.0", mustInc("1.2.3", Minor));
+		Assert.equals("1.2.4", mustInc("1.2.3", Patch));
+
+		Assert.equals("1.0.0", mustInc("1.0.0-alpha.1", Major));
+		Assert.equals("2.0.0", mustInc("1.2.0-alpha.1", Major));
+		Assert.equals("1.2.0", mustInc("1.2.0-alpha.1", Minor));
+		Assert.equals("1.3.0", mustInc("1.2.3-alpha.1", Minor));
+		Assert.equals("1.2.3", mustInc("1.2.3-alpha.1", Patch));
+	}
+
+	function testPrereleaseIncrements() {
+		Assert.equals("2.0.0-0", mustInc("1.2.3", Premajor));
+		Assert.equals("2.0.0-alpha.0", mustInc("1.2.3", Premajor, "alpha"));
+		Assert.equals("1.3.0-beta.0", mustInc("1.2.3", Preminor, "beta"));
+		Assert.equals("1.2.4-rc.0", mustInc("1.2.3", Prepatch, "rc"));
+
+		Assert.equals("1.2.4-0", mustInc("1.2.3", Prerelease));
+		Assert.equals("1.2.3-alpha.2", mustInc("1.2.3-alpha.1", Prerelease));
+		Assert.equals("1.2.3-beta.0", mustInc("1.2.3-alpha.1", Prerelease, "beta"));
+		Assert.equals("1.2.3-alpha.2", mustInc("1.2.3-alpha.1", Prerelease, "alpha"));
+		Assert.equals("1.2.3-alpha.0", mustInc("1.2.3-alpha", Prerelease));
+	}
+
+	function testHelpersAndCoerce() {
+		var r = switch (Range.parse("^1.2.0")) {
+			case Ok(rng): rng;
+			case Err(_): new Range("", []);
+		};
+		var list = [
+			mustParse("1.1.0"),
+			mustParse("1.2.1"),
+			mustParse("1.5.0"),
+			mustParse("2.0.0")
+		];
+
+		switch (Semver.maxSatisfying(list, r)) {
+			case Some(v): Assert.equals("1.5.0", v.toString());
+			case None: Assert.fail("Expected maxSatisfying");
+		}
+		switch (Semver.minSatisfying(list, r)) {
+			case Some(v): Assert.equals("1.2.1", v.toString());
+			case None: Assert.fail("Expected minSatisfying");
+		}
+
+		switch (Semver.coerce("v1.2")) {
+			case Some(v): Assert.equals("1.2.0", v.toString());
+			case None: Assert.fail("Expected coerce v1.2");
+		}
+		switch (Semver.coerce("42.6.7.9.3-alpha")) {
+			case Some(v): Assert.equals("42.6.7", v.toString());
+			case None: Assert.fail("Expected coerce 42.6.7.9.3-alpha");
+		}
+
+		switch (Semver.diff(mustParse("1.2.3"), mustParse("1.3.0"))) {
+			case Some(Minor): Assert.isTrue(true);
+			case _: Assert.fail("Expected Minor diff");
+		}
+	}
+}
