@@ -2,6 +2,7 @@ package;
 
 import utest.Assert;
 import hxsemver.Version;
+import hxsemver.Range;
 import hxsemver.Semver;
 
 class IncTest extends utest.Test {
