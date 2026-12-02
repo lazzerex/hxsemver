@@ -354,10 +354,10 @@ class Semver {
 					}
 					if (high.op == Lt
 						&& high.version.prerelease.length == 1
-						&& switch (high.version.prerelease[0]) {
+						&& (switch (high.version.prerelease[0]) {
 							case Numeric("0"): true;
 							case _: false;
-						}
+						})
 						&& version.major == high.version.major
 						&& version.minor == high.version.minor
 						&& version.patch == high.version.patch
