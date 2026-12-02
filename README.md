@@ -19,7 +19,7 @@
 <p align="center">
   <a href="https://github.com/lazzerex/hxsemver/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/lazzerex/hxsemver/ci.yml?label=CI&logo=githubactions&logoColor=white" alt="CI status" /></a>
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license" />
-  <img src="https://img.shields.io/badge/status-0.1.0-blue" alt="Version 0.1.0" />
+  <img src="https://img.shields.io/badge/status-0.2.0-blue" alt="Version 0.2.0" />
 </p>
 
 <p align="center">
@@ -66,7 +66,7 @@ JavaScript/TypeScript and Python.
 **Version manipulation and utilities**
 
 - `inc` supporting `Major`, `Minor`, `Patch`, `Premajor`, `Preminor`, `Prepatch`, and `Prerelease`.
-- `maxSatisfying`, `minSatisfying`, `validRange`, and `intersects`.
+- `maxSatisfying`, `minSatisfying`, `minVersion`, `gtr`, `ltr`, `outside`, `simplifyRange`, `validRange`, and `intersects`.
 - Stable merge sort (`sort` and `rsort`), `diff`, and `coerce` (`"v1.2"` to `1.2.0`).
 
 **Multi-ecosystem packaging**
@@ -90,7 +90,7 @@ JavaScript/TypeScript and Python.
 | **PHP** | `build/test-php.hxml` | Verified | 4.3.7 | PHP 8.1+ CLI |
 | **Neko** | `build/test-neko.hxml` | Verified | 4.3.7 | NekoVM (`neko`) |
 
-Run `bash build/test.sh` locally to execute the shared `utest` suite against every installed toolchain.
+Run `bash build/test.sh` locally to execute the shared `utest` suite against every installed toolchain, or `npx haxe build/bench.hxml` to benchmark C++, HashLink, and JVM.
 
 ## Getting started
 
@@ -127,6 +127,7 @@ class Example {
 				trace(v.toString());
 				trace(r.satisfies(v));
 				trace(r.satisfies(v, true));
+				trace(Semver.minVersion(r));
 			case _:
 		}
 
@@ -142,12 +143,14 @@ class Example {
 **JavaScript / TypeScript**
 
 ```ts
-import { parse, satisfies, inc, maxSatisfying, coerce } from 'hxsemver';
+import { parse, satisfies, inc, maxSatisfying, minVersion, gtr, coerce } from 'hxsemver';
 
 const v = parse('1.2.3-beta.1');
 console.log(satisfies('1.4.2', '^1.2.0'));
 console.log(inc('1.2.3', 'minor'));
 console.log(maxSatisfying(['1.0.0', '1.4.2', '2.0.0'], '^1.0.0'));
+console.log(minVersion('^1.2.0'));
+console.log(gtr('2.0.0', '^1.2.0'));
 console.log(coerce('v1.2'));
 ```
 
@@ -160,6 +163,8 @@ v = hxsemver.parse("1.2.3-beta.1")
 assert hxsemver.satisfies("1.4.2", "^1.2.0") is True
 assert hxsemver.inc("1.2.3", "minor") == "1.3.0"
 assert hxsemver.max_satisfying(["1.0.0", "1.4.2", "2.0.0"], "^1.0.0") == "1.4.2"
+assert hxsemver.min_version("^1.2.0") == "1.2.0"
+assert hxsemver.gtr("2.0.0", "^1.2.0") is True
 assert hxsemver.coerce("v1.2") == "1.2.0"
 ```
 
@@ -175,6 +180,11 @@ assert hxsemver.coerce("v1.2") == "1.2.0"
 | `Semver.inc` | `(v:Version, release:ReleaseType, ?identifier:String):Result<Version, SemverError>` | Increments a version by release level |
 | `Semver.maxSatisfying` | `(versions:Array<Version>, range:Range, includePrerelease:Bool = false):Option<Version>` | Returns the highest version matching a range |
 | `Semver.minSatisfying` | `(versions:Array<Version>, range:Range, includePrerelease:Bool = false):Option<Version>` | Returns the lowest version matching a range |
+| `Semver.minVersion` | `(range:Range):Option<Version>` | Returns the lowest possible version that can satisfy a range |
+| `Semver.gtr` | `(version:Version, range:Range, includePrerelease:Bool = false):Bool` | Checks if a version is greater than all versions matching a range |
+| `Semver.ltr` | `(version:Version, range:Range, includePrerelease:Bool = false):Bool` | Checks if a version is less than all versions matching a range |
+| `Semver.outside` | `(version:Version, range:Range, hilo:OutsideBound, includePrerelease:Bool = false):Bool` | Checks if a version falls outside a range on the `Hi` (`>`) or `Lo` (`<`) side |
+| `Semver.simplifyRange` | `(versions:Array<Version>, range:Range, includePrerelease:Bool = false):String` | Simplifies a range to a minimal subset covering matching versions |
 | `Semver.sort` / `rsort` | `(versions:Array<Version>):Array<Version>` | Stable ascending or descending merge sort |
 | `Semver.diff` | `(a:Version, b:Version):Option<ReleaseType>` | Returns the highest-precedence difference |
 | `Semver.coerce` | `(input:String, rtl:Bool = false):Option<Version>` | Coerces partial version strings into `major.minor.patch` |
@@ -199,13 +209,14 @@ hxsemver/
 │   ├── Comparator.hx        # Primitive comparator operators and evaluation
 │   ├── Range.hx             # Range AST nodes, RangeSet, and prerelease matching
 │   ├── Parser.hx            # Zero-regex charCodeAt version and range parser
-│   └── Semver.hx            # Public facade, inc, sort, coerce, diff, intersects
+│   └── Semver.hx            # Public facade, inc, range helpers, sort, coerce, diff, intersects
 ├── test/
 │   ├── Main.hx              # utest runner entry point
 │   ├── VersionTest.hx       # Spec precedence, leading-zero, and big-number tests
 │   ├── RangeTest.hx         # Caret, tilde, x-range, hyphen, and prerelease rule tests
 │   ├── IncTest.hx           # Increment, coerce, diff, and satisfying helper tests
-│   └── ConformanceTest.hx   # node-semver fixtures and order/round-trip properties
+│   ├── ConformanceTest.hx   # node-semver fixtures and order/round-trip properties
+│   └── Bench.hx             # Microbenchmark for satisfies, maxSatisfying, and sort
 ├── build/                   # Per-target .hxml configs (eval, js, python, jvm, cs, cpp, hl, lua, php, neko)
 ├── npm/                     # JS/TS wrapper, CommonJS + ESM entry points, index.d.ts
 └── pypi/                    # Python wrapper, snake_case API, pyproject.toml
