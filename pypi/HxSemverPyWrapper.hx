@@ -110,6 +110,79 @@ class HxSemverPyWrapper {
 		};
 	}
 
+	public static function minVersion(range:String, loose:Bool = false):Null<String> {
+		return switch (Range.parse(range, loose)) {
+			case Ok(r):
+				switch (Semver.minVersion(r)) {
+					case Some(v): v.toString();
+					case None: null;
+				};
+			case Err(_): null;
+		};
+	}
+
+	public static function gtr(
+		version:String,
+		range:String,
+		loose:Bool = false,
+		includePrerelease:Bool = false
+	):Bool {
+		return switch ([Version.parse(version, loose), Range.parse(range, loose)]) {
+			case [Ok(v), Ok(r)]: Semver.gtr(v, r, includePrerelease);
+			case _: false;
+		};
+	}
+
+	public static function ltr(
+		version:String,
+		range:String,
+		loose:Bool = false,
+		includePrerelease:Bool = false
+	):Bool {
+		return switch ([Version.parse(version, loose), Range.parse(range, loose)]) {
+			case [Ok(v), Ok(r)]: Semver.ltr(v, r, includePrerelease);
+			case _: false;
+		};
+	}
+
+	public static function outside(
+		version:String,
+		range:String,
+		hilo:String,
+		loose:Bool = false,
+		includePrerelease:Bool = false
+	):Bool {
+		var bound = switch (hilo) {
+			case ">": Hi;
+			case "<": Lo;
+			case _: return false;
+		};
+		return switch ([Version.parse(version, loose), Range.parse(range, loose)]) {
+			case [Ok(v), Ok(r)]: Semver.outside(v, r, bound, includePrerelease);
+			case _: false;
+		};
+	}
+
+	public static function simplifyRange(
+		versions:Array<String>,
+		range:String,
+		loose:Bool = false,
+		includePrerelease:Bool = false
+	):String {
+		var r = switch (Range.parse(range, loose)) {
+			case Ok(rng): rng;
+			case Err(_): return range;
+		};
+		var parsed:Array<Version> = [];
+		for (s in versions) {
+			switch (Version.parse(s, loose)) {
+				case Ok(v): parsed.push(v);
+				case Err(_):
+			}
+		}
+		return Semver.simplifyRange(parsed, r, includePrerelease);
+	}
+
 	public static function inc(
 		version:String,
 		release:String,
