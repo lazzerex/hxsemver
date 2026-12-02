@@ -51,14 +51,16 @@ class RangeSet {
 class RangeData {
 	public final raw:String;
 	public final sets:Array<RangeSet>;
+	public var cachedMinVersion:Null<Option<Version>>;
 
 	public function new(raw:String, sets:Array<RangeSet>) {
 		this.raw = raw;
 		this.sets = sets;
+		this.cachedMinVersion = null;
 	}
 }
 
-@:forward(raw, sets)
+@:forward(raw, sets, cachedMinVersion)
 abstract Range(RangeData) from RangeData to RangeData {
 	public inline function new(raw:String, sets:Array<RangeSet>) {
 		this = new RangeData(raw, sets);
@@ -89,7 +91,6 @@ abstract Range(RangeData) from RangeData to RangeData {
 		comparators:Array<Comparator>,
 		includePrerelease:Bool = false
 	):Bool {
-
 		for (comp in comparators) {
 			if (!comp.test(version)) {
 				return false;
