@@ -33,6 +33,32 @@ export function satisfies(
   includePrerelease?: boolean
 ): boolean;
 export function validRange(range: string, loose?: boolean): string | null;
+export function minVersion(range: string, loose?: boolean): string | null;
+export function gtr(
+  version: string,
+  range: string,
+  loose?: boolean,
+  includePrerelease?: boolean
+): boolean;
+export function ltr(
+  version: string,
+  range: string,
+  loose?: boolean,
+  includePrerelease?: boolean
+): boolean;
+export function outside(
+  version: string,
+  range: string,
+  hilo: '>' | '<',
+  loose?: boolean,
+  includePrerelease?: boolean
+): boolean;
+export function simplifyRange(
+  versions: string[],
+  range: string,
+  loose?: boolean,
+  includePrerelease?: boolean
+): string;
 export function inc(
   version: string,
   release: ReleaseType,
