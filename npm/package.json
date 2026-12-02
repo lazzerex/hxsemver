@@ -1,6 +1,6 @@
 {
   "name": "hxsemver",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Spec-compliant SemVer 2.0.0 and npm-style range parser/evaluator compiled from Haxe.",
   "main": "./index.cjs",
   "module": "./index.mjs",
