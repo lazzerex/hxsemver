@@ -258,8 +258,9 @@ class Semver {
 	}
 
 	public static function minVersion(range:Range):Option<Version> {
-		if (range.cachedMinVersion != null) {
-			return range.cachedMinVersion;
+		var cached = range.cachedMinVersion;
+		if (cached != null) {
+			return cached;
 		}
 
 		var best:Null<Version> = null;
