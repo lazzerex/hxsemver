@@ -167,8 +167,12 @@ class ConformanceTest extends utest.Test {
 		}
 
 		var cachedRange = mustRange("^2.3.4");
-		Assert.equals(Some(mustParse("2.3.4")), Semver.minVersion(cachedRange));
-		Assert.equals(Some(mustParse("2.3.4")), Semver.minVersion(cachedRange));
+		for (_ in 0...2) {
+			switch (Semver.minVersion(cachedRange)) {
+				case Some(v): Assert.equals("2.3.4", v.toString());
+				case None: Assert.fail("Expected Some(2.3.4)");
+			}
+		}
 
 		var r12 = mustRange("^1.2.0");
 		Assert.isTrue(Semver.gtr(mustParse("2.0.0"), r12));
