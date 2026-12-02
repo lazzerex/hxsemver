@@ -71,6 +71,47 @@ def valid_range(range_expr: str, loose: bool = False) -> Optional[str]:
     return _w.validRange(range_expr, loose)
 
 
+def min_version(range_expr: str, loose: bool = False) -> Optional[str]:
+    return _w.minVersion(range_expr, loose)
+
+
+def gtr(
+    version: str,
+    range_expr: str,
+    loose: bool = False,
+    include_prerelease: bool = False,
+) -> bool:
+    return bool(_w.gtr(version, range_expr, loose, include_prerelease))
+
+
+def ltr(
+    version: str,
+    range_expr: str,
+    loose: bool = False,
+    include_prerelease: bool = False,
+) -> bool:
+    return bool(_w.ltr(version, range_expr, loose, include_prerelease))
+
+
+def outside(
+    version: str,
+    range_expr: str,
+    hilo: str,
+    loose: bool = False,
+    include_prerelease: bool = False,
+) -> bool:
+    return bool(_w.outside(version, range_expr, hilo, loose, include_prerelease))
+
+
+def simplify_range(
+    versions: List[str],
+    range_expr: str,
+    loose: bool = False,
+    include_prerelease: bool = False,
+) -> str:
+    return str(_w.simplifyRange(list(versions), range_expr, loose, include_prerelease))
+
+
 def inc(
     version: str,
     release: str,
@@ -136,6 +177,11 @@ __all__ = [
     "gte",
     "satisfies",
     "valid_range",
+    "min_version",
+    "gtr",
+    "ltr",
+    "outside",
+    "simplify_range",
     "inc",
     "max_satisfying",
     "min_satisfying",
