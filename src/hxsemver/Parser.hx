@@ -352,12 +352,11 @@ class Parser {
 	}
 
 	static function normalizeTokens(rawTokens:Array<String>):Array<String> {
-
 		var out:Array<String> = [];
 		var i = 0;
 		while (i < rawTokens.length) {
 			var tok = rawTokens[i];
-			if ((tok == "^" || tok == "~" || tok == "<" || tok == "<=" || tok == ">" || tok == ">=" || tok == "=")
+			if ((tok == "^" || tok == "~" || tok == "~>" || tok == "<" || tok == "<=" || tok == ">" || tok == ">=" || tok == "=")
 				&& i + 1 < rawTokens.length) {
 				out.push(tok + rawTokens[i + 1]);
 				i += 2;
@@ -432,7 +431,6 @@ class Parser {
 				case Ok(pv):
 					switch (pv.major) {
 						case None:
-
 							Ok({
 								node: AnyVersion,
 								comparators: [new Comparator(Gte, new Version("0", "0", "0"))]
@@ -706,15 +704,12 @@ class Parser {
 	):Array<Comparator> {
 		return switch ([minorOpt, patchOpt]) {
 			case [None, _]:
-
 				[
 					new Comparator(Gte, new Version(major, "0", "0")),
 					new Comparator(Lt, new Version(incDigits(major), "0", "0", [Numeric("0")]))
 				];
 			case [Some(minor), None]:
-
 				if (major == "0") {
-
 					[
 						new Comparator(Gte, new Version("0", minor, "0")),
 						new Comparator(Lt, new Version("0", incDigits(minor), "0", [Numeric("0")]))
@@ -749,19 +744,16 @@ class Parser {
 	):Array<Comparator> {
 		return switch ([minorOpt, patchOpt]) {
 			case [None, _]:
-
 				[
 					new Comparator(Gte, new Version(major, "0", "0")),
 					new Comparator(Lt, new Version(incDigits(major), "0", "0", [Numeric("0")]))
 				];
 			case [Some(minor), None]:
-
 				[
 					new Comparator(Gte, new Version(major, minor, "0")),
 					new Comparator(Lt, new Version(major, incDigits(minor), "0", [Numeric("0")]))
 				];
 			case [Some(minor), Some(patch)]:
-
 				[
 					new Comparator(Gte, new Version(major, minor, patch, prerelease)),
 					new Comparator(Lt, new Version(major, incDigits(minor), "0", [Numeric("0")]))
@@ -785,15 +777,11 @@ class Parser {
 
 		switch ([to.major, to.minor, to.patch]) {
 			case [None, _, _]:
-
 			case [Some(maj), None, _]:
-
 				comps.push(new Comparator(Lt, new Version(incDigits(maj), "0", "0", [Numeric("0")])));
 			case [Some(maj), Some(min), None]:
-
 				comps.push(new Comparator(Lt, new Version(maj, incDigits(min), "0", [Numeric("0")])));
 			case [Some(maj), Some(min), Some(pat)]:
-
 				comps.push(new Comparator(Lte, new Version(maj, min, pat, to.prerelease)));
 		}
 
@@ -846,7 +834,6 @@ class Parser {
 					comparators: [new Comparator(op, v)]
 				});
 			case [None, _, _]:
-
 				switch (op) {
 					case Eq | Gte | Lte:
 						Ok({
@@ -854,7 +841,6 @@ class Parser {
 							comparators: [new Comparator(Gte, new Version("0", "0", "0"))]
 						});
 					case Lt | Gt:
-
 						var impossible = new Version("0", "0", "0", [Numeric("0")]);
 						Ok({
 							node: Primitive(Lt, impossible),
