@@ -1,5 +1,7 @@
 package hxsemver;
 
+import hxsemver.Comparator;
+import hxsemver.Range;
 import hxsemver.SemverError;
 import hxsemver.Version;
 
@@ -11,6 +13,11 @@ enum ReleaseType {
 	Preminor;
 	Prepatch;
 	Prerelease;
+}
+
+enum OutsideBound {
+	Hi;
+	Lo;
 }
 
 class Semver {
@@ -102,7 +109,6 @@ class Semver {
 
 		if (hasId) {
 			var idStr = identifier != null ? identifier : "";
-
 			for (i in 0...idStr.length) {
 				var c = idStr.charCodeAt(i);
 				var code = c != null ? c : -1;
@@ -147,7 +153,6 @@ class Semver {
 				Ok(new Version(v.major, v.minor, Parser.incDigits(v.patch), pre, []));
 
 			case Major:
-
 				if (v.minor == "0" && v.patch == "0" && v.prerelease.length > 0) {
 					Ok(new Version(v.major, "0", "0", [], []));
 				} else {
@@ -155,7 +160,6 @@ class Semver {
 				}
 
 			case Minor:
-
 				if (v.patch == "0" && v.prerelease.length > 0) {
 					Ok(new Version(v.major, v.minor, "0", [], []));
 				} else {
@@ -163,7 +167,6 @@ class Semver {
 				}
 
 			case Patch:
-
 				if (v.prerelease.length > 0) {
 					Ok(new Version(v.major, v.minor, v.patch, [], []));
 				} else {
@@ -186,7 +189,6 @@ class Semver {
 		baseId:Null<PrereleaseId>
 	):Array<PrereleaseId> {
 		if (baseId != null) {
-
 			var matchesPrefix = current.length > 0 && switch ([current[0], baseId]) {
 				case [Alphanumeric(a), Alphanumeric(b)]: a == b;
 				case [Numeric(a), Numeric(b)]: a == b;
@@ -255,6 +257,236 @@ class Semver {
 		return best != null ? Some(best) : None;
 	}
 
+	public static function minVersion(range:Range):Option<Version> {
+		if (range.cachedMinVersion != null) {
+			return range.cachedMinVersion;
+		}
+
+		var best:Null<Version> = null;
+		for (set in range.sets) {
+			var setMin:Null<Version> = new Version("0", "0", "0");
+			for (comp in set.comparators) {
+				var cv = comp.version;
+				var cand:Null<Version> = switch (comp.op) {
+					case Eq | Gte:
+						new Version(cv.major, cv.minor, cv.patch, cv.prerelease);
+					case Gt:
+						if (cv.prerelease.length > 0) {
+							var nextPre = cv.prerelease.copy();
+							nextPre.push(Numeric("0"));
+							new Version(cv.major, cv.minor, cv.patch, nextPre);
+						} else {
+							new Version(cv.major, cv.minor, Parser.incDigits(cv.patch));
+						}
+					case Lt | Lte:
+						null;
+				};
+				if (cand != null && (setMin == null || Version.compare(cand, setMin) > 0)) {
+					setMin = cand;
+				}
+			}
+
+			if (setMin != null) {
+				if (!Range.satisfiesSet(setMin, set.comparators, false)) {
+					var withPre = new Version(setMin.major, setMin.minor, setMin.patch, [Numeric("0")]);
+					if (Range.satisfiesSet(withPre, set.comparators, false)) {
+						setMin = withPre;
+					} else {
+						setMin = null;
+					}
+				}
+			}
+
+			if (setMin != null && (best == null || Version.compare(setMin, best) < 0)) {
+				best = setMin;
+			}
+		}
+
+		var res = best != null ? Some(best) : None;
+		range.cachedMinVersion = res;
+		return res;
+	}
+
+	public static function gtr(
+		version:Version,
+		range:Range,
+		includePrerelease:Bool = false
+	):Bool {
+		return outside(version, range, Hi, includePrerelease);
+	}
+
+	public static function ltr(
+		version:Version,
+		range:Range,
+		includePrerelease:Bool = false
+	):Bool {
+		return outside(version, range, Lo, includePrerelease);
+	}
+
+	public static function outside(
+		version:Version,
+		range:Range,
+		hilo:OutsideBound,
+		includePrerelease:Bool = false
+	):Bool {
+		if (range.satisfies(version, includePrerelease)) {
+			return false;
+		}
+
+		var hasSatisfiableSet = false;
+		for (set in range.sets) {
+			if (!isSetSatisfiable(set.comparators, includePrerelease)) {
+				continue;
+			}
+			hasSatisfiableSet = true;
+			switch (hilo) {
+				case Hi:
+					var high = highComparator(set.comparators);
+					if (high == null) {
+						return false;
+					}
+					var cmp = Version.compare(version, high.version);
+					if (cmp < 0) {
+						return false;
+					}
+					if (cmp == 0 && high.op == Lte) {
+						return false;
+					}
+					if (high.op == Lt
+						&& high.version.prerelease.length == 1
+						&& switch (high.version.prerelease[0]) {
+							case Numeric("0"): true;
+							case _: false;
+						}
+						&& version.major == high.version.major
+						&& version.minor == high.version.minor
+						&& version.patch == high.version.patch
+						&& version.prerelease.length > 0
+						&& !includePrerelease) {
+						return false;
+					}
+
+				case Lo:
+					var low = lowComparator(set.comparators);
+					if (low == null) {
+						return false;
+					}
+					var cmp = Version.compare(version, low.version);
+					if (cmp > 0) {
+						return false;
+					}
+					if (cmp == 0 && (low.op == Gte || low.op == Eq)) {
+						return false;
+					}
+			}
+		}
+
+		return hasSatisfiableSet;
+	}
+
+	static function highComparator(comparators:Array<Comparator>):Null<Comparator> {
+		var best:Null<Comparator> = null;
+		for (c in comparators) {
+			switch (c.op) {
+				case Eq | Lt | Lte:
+					if (best == null) {
+						best = c;
+					} else {
+						var cmp = Version.compare(c.version, best.version);
+						if (cmp < 0 || (cmp == 0 && c.op == Lt && best.op == Lte)) {
+							best = c;
+						}
+					}
+				case Gt | Gte:
+			}
+		}
+		return best;
+	}
+
+	static function lowComparator(comparators:Array<Comparator>):Null<Comparator> {
+		var best:Null<Comparator> = null;
+		for (c in comparators) {
+			switch (c.op) {
+				case Eq | Gt | Gte:
+					if (best == null) {
+						best = c;
+					} else {
+						var cmp = Version.compare(c.version, best.version);
+						if (cmp > 0 || (cmp == 0 && c.op == Gt && best.op == Gte)) {
+							best = c;
+						}
+					}
+				case Lt | Lte:
+			}
+		}
+		return best;
+	}
+
+	static function isSetSatisfiable(comparators:Array<Comparator>, includePrerelease:Bool):Bool {
+		var zero = new Version("0", "0", "0");
+		if (Range.satisfiesSet(zero, comparators, includePrerelease)) {
+			return true;
+		}
+		for (comp in comparators) {
+			var v = comp.version;
+			var cands = [
+				v,
+				new Version(v.major, v.minor, v.patch),
+				new Version(v.major, v.minor, Parser.incDigits(v.patch)),
+				new Version(v.major, Parser.incDigits(v.minor), "0"),
+				new Version(Parser.incDigits(v.major), "0", "0"),
+				new Version(v.major, v.minor, v.patch, [Numeric("0")])
+			];
+			for (cand in cands) {
+				if (Range.satisfiesSet(cand, comparators, includePrerelease)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	public static function simplifyRange(
+		versions:Array<Version>,
+		range:Range,
+		includePrerelease:Bool = false
+	):String {
+		var sorted = sort(versions);
+		var ranges:Array<String> = [];
+		var first:Null<Version> = null;
+		var prev:Null<Version> = null;
+
+		for (v in sorted) {
+			if (range.satisfies(v, includePrerelease)) {
+				if (first == null) {
+					first = v;
+				}
+				prev = v;
+			} else if (first != null && prev != null) {
+				ranges.push(formatSpan(first, prev));
+				first = null;
+				prev = null;
+			}
+		}
+
+		if (first != null && prev != null) {
+			ranges.push(formatSpan(first, prev));
+		}
+
+		if (ranges.length == 0) {
+			return range.raw;
+		}
+
+		var simplified = ranges.join(" || ");
+		return simplified.length < range.raw.length ? simplified : range.raw;
+	}
+
+	static function formatSpan(first:Version, last:Version):String {
+		return Version.compare(first, last) == 0
+			? first.toString()
+			: first.toString() + " - " + last.toString();
+	}
+
 	public static function sort(versions:Array<Version>):Array<Version> {
 		return stableMergeSort(versions, false);
 	}
@@ -306,10 +538,8 @@ class Semver {
 
 		var hasPre = a.prerelease.length > 0 || b.prerelease.length > 0;
 		var high = Version.compare(a, b) > 0 ? a : b;
-		var low = Version.compare(a, b) > 0 ? b : a;
 
 		if (a.major != b.major) {
-
 			if (hasPre && high.minor == "0" && high.patch == "0" && high.prerelease.length > 0) {
 				return Some(Premajor);
 			}
