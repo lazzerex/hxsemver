@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.0] - 2026-12-03
+### Added
+- `minVersion`, `gtr`, `ltr`, `outside`, and `simplifyRange` helpers across Haxe, npm, and PyPI packages.
+- Cached `minVersion` lookup on `Range` instances and static-target microbenchmarks (`test/Bench.hx`, `build/bench.hxml`).
+- Expanded `node-semver` conformance fixtures for ranges, invalid versions, increments, and loose operators.
+
+### Fixed
+- Normalize whitespace-separated pessimistic (`~>`) operators in loose range parsing.
+
 ## [0.1.0] - 2026-11-30
 ### Added
 - Full SemVer 2.0.0 parser, validator, comparator, and formatter (`Version`, `Parser`, `SemverError`).
