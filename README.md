@@ -1,4 +1,6 @@
-<h1 align="center">hxsemver</h1>
+<h1 align="center">
+	<img width="300" alt="hxsemver-logo" src="https://github.com/user-attachments/assets/94fe5013-e0d1-4b60-bea5-3eee53cd18a3" />
+</h1>
 
 <p align="center">
   <strong>A spec-compliant SemVer 2.0.0 and npm-style range library in pure cross-platform Haxe.</strong><br />
