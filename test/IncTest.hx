@@ -119,4 +119,36 @@ class IncTest extends utest.Test {
 		Assert.same(Some(Prepatch), Semver.diff(mustParse("1.0.0"), mustParse("1.0.1-alpha")));
 		Assert.same(None, Semver.diff(mustParse("1.2.3+a"), mustParse("1.2.3+b")));
 	}
+
+	function testFacadeHelpersAndErrorPaths() {
+		Assert.same(Some("1.2.3"), Semver.valid("1.2.3"));
+		Assert.same(None, Semver.valid("bad"));
+		Assert.same(Some(">=1.2.0 <2.0.0-0"), Semver.validRange("^1.2.0"));
+		Assert.same(None, Semver.validRange("bad || "));
+
+		var a = mustParse("1.0.0");
+		var b = mustParse("2.0.0");
+		Assert.equals(1, Semver.rcompare(a, b));
+		Assert.isTrue(Semver.eq(a, mustParse("1.0.0+build")));
+		Assert.isTrue(Semver.neq(a, b));
+		Assert.isTrue(Semver.lt(a, b));
+		Assert.isTrue(Semver.lte(a, a));
+		Assert.isTrue(Semver.gt(b, a));
+		Assert.isTrue(Semver.gte(b, b));
+
+		var desc = Semver.rsort([a, b, mustParse("1.5.0")]);
+		Assert.equals("2.0.0", desc[0].toString());
+		Assert.equals("1.5.0", desc[1].toString());
+		Assert.equals("1.0.0", desc[2].toString());
+
+		var r = switch (Range.parse("^3.0.0")) {
+			case Ok(rng): rng;
+			case Err(_): new Range("", []);
+		};
+		Assert.same(None, Semver.maxSatisfying([a, b], r));
+		Assert.same(None, Semver.minSatisfying([a, b], r));
+
+		Assert.same(Err(InvalidCharacter(95, 3)), Semver.inc(a, Premajor, "bad_id"));
+		Assert.same(Err(LeadingZero("prerelease")), Semver.inc(a, Premajor, "01"));
+	}
 }
