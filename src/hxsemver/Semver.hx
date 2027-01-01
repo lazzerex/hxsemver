@@ -265,7 +265,7 @@ class Semver {
 
 		var best:Null<Version> = null;
 		for (set in range.sets) {
-			var setMin:Null<Version> = new Version("0", "0", "0");
+			var setMin:Null<Version> = null;
 			for (comp in set.comparators) {
 				var cv = comp.version;
 				var cand:Null<Version> = switch (comp.op) {
@@ -285,6 +285,10 @@ class Semver {
 				if (cand != null && (setMin == null || Version.compare(cand, setMin) > 0)) {
 					setMin = cand;
 				}
+			}
+
+			if (setMin == null) {
+				setMin = new Version("0", "0", "0");
 			}
 
 			if (setMin != null) {

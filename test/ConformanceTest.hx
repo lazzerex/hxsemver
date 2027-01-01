@@ -152,6 +152,10 @@ class ConformanceTest extends utest.Test {
 			{range: "<2.0.0", expected: "0.0.0"},
 			{range: ">1.2.3-alpha.1", expected: "1.2.3-alpha.1.0"},
 			{range: ">=1.2.3-alpha.1", expected: "1.2.3-alpha.1"},
+			{range: ">=0.0.0-alpha", expected: "0.0.0-alpha"},
+			{range: "=0.0.0-alpha", expected: "0.0.0-alpha"},
+			{range: ">0.0.0-alpha <0.0.0-beta", expected: "0.0.0-alpha.0"},
+			{range: "<0.0.0-alpha", expected: "0.0.0-0"},
 			{range: "^1.2.3 || ^0.5.0", expected: "0.5.0"},
 			{range: ">2.0.0 <1.0.0", expected: null}
 		];
