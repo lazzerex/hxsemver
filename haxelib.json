@@ -4,8 +4,8 @@
   "license": "MIT",
   "tags": ["semver", "version", "parser", "cross", "range", "npm"],
   "description": "Spec-compliant SemVer 2.0.0 and npm-style range parser/evaluator for all Haxe targets.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "classPath": "src/",
-  "releasenote": "Add minVersion, gtr, ltr, outside, and simplifyRange helpers across Haxe, npm, and PyPI.",
+  "releasenote": "Fix SemVer/range edge cases, enforce Strict null safety, unify JS/Python wrappers with native errors, and harden build/CI.",
   "contributors": ["lazzerex"]
 }
