@@ -1,7 +1,7 @@
 from typing import List, Optional, Dict, Any
 
 try:
-    from ._hxsemver import HxSemverPyWrapper as _w
+    from ._hxsemver import HxSemverWrapper as _w
 except ImportError as exc:
     raise ImportError(
         "hxsemver compiled module not found. Run `npx haxe pypi/build-pypi.hxml` before building."

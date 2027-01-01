@@ -1,5 +1,5 @@
 -cp src
--cp pypi
+-cp wrappers
 --macro nullSafety("hxsemver", Strict)
 --python pypi/hxsemver/_hxsemver.py
-HxSemverPyWrapper
+HxSemverWrapper

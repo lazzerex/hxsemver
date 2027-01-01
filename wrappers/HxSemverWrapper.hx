@@ -5,8 +5,30 @@ import hxsemver.Range;
 import hxsemver.Semver;
 import hxsemver.SemverError;
 
+typedef ParsedVersionObj = {
+	version:String,
+	major:String,
+	minor:String,
+	patch:String,
+	prerelease:Array<String>,
+	build:Array<String>
+};
+
+#if js
 @:expose("HxSemver")
-class HxSemverJsWrapper {
+#end
+@:nullSafety(Strict)
+class HxSemverWrapper {
+	static function throwInvalid(msg:String):Void {
+		#if js
+		js.Syntax.code("throw new TypeError({0})", msg);
+		#elseif python
+		python.Syntax.code("raise ValueError({0})", msg);
+		#else
+		throw new haxe.Exception(msg);
+		#end
+	}
+
 	static function releaseFromString(s:String):Null<ReleaseType> {
 		return switch (s) {
 			case "major": Major;
@@ -32,7 +54,7 @@ class HxSemverJsWrapper {
 		};
 	}
 
-	public static function parse(version:String, loose:Bool = false):Null<Dynamic> {
+	public static function parse(version:String, loose:Bool = false):Null<ParsedVersionObj> {
 		return switch (Version.parse(version, loose)) {
 			case Ok(v):
 				{
@@ -43,8 +65,8 @@ class HxSemverJsWrapper {
 					prerelease: [
 						for (p in v.prerelease)
 							switch (p) {
-								case Numeric(d): (d : Dynamic);
-								case Alphanumeric(s): (s : Dynamic);
+								case Numeric(d): d;
+								case Alphanumeric(s): s;
 							}
 					],
 					build: v.build
@@ -63,7 +85,9 @@ class HxSemverJsWrapper {
 	public static function compare(a:String, b:String, loose:Bool = false):Int {
 		return switch ([Version.parse(a, loose), Version.parse(b, loose)]) {
 			case [Ok(va), Ok(vb)]: Version.compare(va, vb);
-			case _: throw "Invalid SemVer version in compare";
+			case _:
+				throwInvalid("Invalid SemVer version in compare");
+				0;
 		};
 	}
 
@@ -165,11 +189,12 @@ class HxSemverJsWrapper {
 	}
 
 	public static function simplifyRange(
-		versions:Array<String>,
+		versions:Null<Array<String>>,
 		range:String,
 		loose:Bool = false,
 		includePrerelease:Bool = false
 	):String {
+		if (versions == null) return range;
 		var r = switch (Range.parse(range, loose)) {
 			case Ok(rng): rng;
 			case Err(_): return range;
@@ -203,11 +228,12 @@ class HxSemverJsWrapper {
 	}
 
 	public static function maxSatisfying(
-		versions:Array<String>,
+		versions:Null<Array<String>>,
 		range:String,
 		loose:Bool = false,
 		includePrerelease:Bool = false
 	):Null<String> {
+		if (versions == null) return null;
 		var r = switch (Range.parse(range, loose)) {
 			case Ok(rng): rng;
 			case Err(_): return null;
@@ -226,11 +252,12 @@ class HxSemverJsWrapper {
 	}
 
 	public static function minSatisfying(
-		versions:Array<String>,
+		versions:Null<Array<String>>,
 		range:String,
 		loose:Bool = false,
 		includePrerelease:Bool = false
 	):Null<String> {
+		if (versions == null) return null;
 		var r = switch (Range.parse(range, loose)) {
 			case Ok(rng): rng;
 			case Err(_): return null;
@@ -248,25 +275,31 @@ class HxSemverJsWrapper {
 		};
 	}
 
-	public static function sort(versions:Array<String>, loose:Bool = false):Array<String> {
-		var parsed = [
-			for (s in versions)
-				switch (Version.parse(s, loose)) {
-					case Ok(v): v;
-					case Err(_): throw "Invalid SemVer version in sort: " + s;
-				}
-		];
+	public static function sort(versions:Null<Array<String>>, loose:Bool = false):Array<String> {
+		if (versions == null) return [];
+		var parsed:Array<Version> = [];
+		for (s in versions) {
+			switch (Version.parse(s, loose)) {
+				case Ok(v): parsed.push(v);
+				case Err(_):
+					throwInvalid("Invalid SemVer version in sort: " + s);
+					return [];
+			}
+		}
 		return [for (v in Semver.sort(parsed)) v.toString()];
 	}
 
-	public static function rsort(versions:Array<String>, loose:Bool = false):Array<String> {
-		var parsed = [
-			for (s in versions)
-				switch (Version.parse(s, loose)) {
-					case Ok(v): v;
-					case Err(_): throw "Invalid SemVer version in rsort: " + s;
-				}
-		];
+	public static function rsort(versions:Null<Array<String>>, loose:Bool = false):Array<String> {
+		if (versions == null) return [];
+		var parsed:Array<Version> = [];
+		for (s in versions) {
+			switch (Version.parse(s, loose)) {
+				case Ok(v): parsed.push(v);
+				case Err(_):
+					throwInvalid("Invalid SemVer version in rsort: " + s);
+					return [];
+			}
+		}
 		return [for (v in Semver.rsort(parsed)) v.toString()];
 	}
 
