@@ -179,7 +179,12 @@ class Semver {
 					Ok(new Version(v.major, v.minor, Parser.incDigits(v.patch), pre, []));
 				} else {
 					var nextPre = bumpPrereleaseArray(v.prerelease, baseId);
-					Ok(new Version(v.major, v.minor, v.patch, nextPre, []));
+					var cand = new Version(v.major, v.minor, v.patch, nextPre, []);
+					if (Version.compare(cand, v) <= 0) {
+						Ok(new Version(v.major, v.minor, Parser.incDigits(v.patch), nextPre, []));
+					} else {
+						Ok(cand);
+					}
 				}
 		};
 	}

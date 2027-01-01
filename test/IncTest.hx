@@ -48,6 +48,9 @@ class IncTest extends utest.Test {
 		Assert.equals("1.2.3-beta.0", mustInc("1.2.3-alpha.1", Prerelease, "beta"));
 		Assert.equals("1.2.3-alpha.2", mustInc("1.2.3-alpha.1", Prerelease, "alpha"));
 		Assert.equals("1.2.3-alpha.0", mustInc("1.2.3-alpha", Prerelease));
+		Assert.equals("1.2.4-alpha.0", mustInc("1.2.3-beta.1", Prerelease, "alpha"));
+		Assert.equals("1.2.4-0.0", mustInc("1.2.3-1", Prerelease, "0"));
+		Assert.equals("1.2.4-0.0", mustInc("1.2.3-alpha.1", Prerelease, "0"));
 	}
 
 	function testHelpersAndCoerce() {
