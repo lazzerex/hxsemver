@@ -1,4 +1,3 @@
---each
 build/test-eval.hxml
 --next
 build/test-js.hxml

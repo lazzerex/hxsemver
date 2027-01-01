@@ -1,13 +1,14 @@
 -cp src
 -cp test
---macro nullSafety("hxsemver")
+--macro nullSafety("hxsemver", Strict)
 -main Bench
 --each
--cpp out/bench-cpp
--cmd ./out/bench-cpp/Bench
+--cpp out/bench-cpp
+--cmd ./out/bench-cpp/Bench
 --next
--hl out/bench-hl/bench.hl
--cmd hl out/bench-hl/bench.hl
+--hl out/bench-hl/bench.hl
+--cmd hl out/bench-hl/bench.hl
 --next
+-lib hxjava
 --jvm out/bench-jvm/bench.jar
--cmd java -jar out/bench-jvm/bench.jar
+--cmd java -jar out/bench-jvm/bench.jar
