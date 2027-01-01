@@ -152,6 +152,10 @@ class ConformanceTest extends utest.Test {
 			{range: "<2.0.0", expected: "0.0.0"},
 			{range: ">1.2.3-alpha.1", expected: "1.2.3-alpha.1.0"},
 			{range: ">=1.2.3-alpha.1", expected: "1.2.3-alpha.1"},
+			{range: ">=0.0.0-alpha", expected: "0.0.0-alpha"},
+			{range: "=0.0.0-alpha", expected: "0.0.0-alpha"},
+			{range: ">0.0.0-alpha <0.0.0-beta", expected: "0.0.0-alpha.0"},
+			{range: "<0.0.0-alpha", expected: "0.0.0-0"},
 			{range: "^1.2.3 || ^0.5.0", expected: "0.5.0"},
 			{range: ">2.0.0 <1.0.0", expected: null}
 		];
@@ -176,6 +180,8 @@ class ConformanceTest extends utest.Test {
 
 		var r12 = mustRange("^1.2.0");
 		Assert.isTrue(Semver.gtr(mustParse("2.0.0"), r12));
+		Assert.isTrue(Semver.gtr(mustParse("2.0.0-alpha.1"), r12, false));
+		Assert.isTrue(Semver.gtr(mustParse("2.0.0-alpha.1"), r12, true));
 		Assert.isFalse(Semver.gtr(mustParse("1.5.0"), r12));
 		Assert.isFalse(Semver.gtr(mustParse("1.1.0"), r12));
 
@@ -203,6 +209,10 @@ class ConformanceTest extends utest.Test {
 		Assert.isTrue(Semver.intersects(mustRange("^1.2.0"), mustRange("~1.4.0")));
 		Assert.isFalse(Semver.intersects(mustRange("^1.2.0"), mustRange("^2.0.0")));
 		Assert.isTrue(Semver.intersects(mustRange(">=1.0.0 <2.0.0"), mustRange("1.5.0 - 3.0.0")));
+		Assert.isTrue(Semver.intersects(mustRange(">1.0.0-alpha"), mustRange("<1.0.0-beta")));
+		Assert.isTrue(Semver.intersects(mustRange(">1.2.3-1"), mustRange("<1.2.3-3")));
+		Assert.isFalse(Semver.intersects(mustRange(">1.0.0-alpha"), mustRange("<1.0.0-alpha.0")));
+		Assert.isTrue(Semver.gtr(mustParse("1.0.0"), mustRange(">1.0.0-alpha <1.0.0-beta")));
 	}
 
 	function testPropertyRoundTripAndOrderLaws() {

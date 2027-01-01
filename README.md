@@ -21,7 +21,7 @@
 <p align="center">
   <a href="https://github.com/lazzerex/hxsemver/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/lazzerex/hxsemver/ci.yml?label=CI&logo=githubactions&logoColor=white" alt="CI status" /></a>
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license" />
-  <img src="https://img.shields.io/badge/status-0.2.0-blue" alt="Version 0.2.0" />
+  <img src="https://img.shields.io/badge/status-0.3.0-blue" alt="Version 0.3.0" />
 </p>
 
 <p align="center">
@@ -85,7 +85,7 @@ JavaScript/TypeScript and Python.
 | **JavaScript (Node)** | `build/test-js.hxml` | Verified | 4.3.7 | Node.js |
 | **Python 3** | `build/test-python.hxml` | Verified | 4.3.7 | Python 3.8+ |
 | **JVM** | `build/test-jvm.hxml` | Verified | 4.3.7 | Java 17+ (`hxjava`) |
-| **C#** | `build/test-cs.hxml` | Verified | 4.3.7 | Mono / .NET (`hxcs`) |
+| **C#** | `build/test-cs.hxml` | Verified (Haxe 4.3 only; dropped in Haxe 5) | 4.3.7 | Mono / .NET (`hxcs`) |
 | **C++** | `build/test-cpp.hxml` | Verified | 4.3.7 | `hxcpp` + g++/clang |
 | **HashLink** | `build/test-hl.hxml` | Verified | 4.3.7 | HashLink (`hl`) |
 | **Lua** | `build/test-lua.hxml` | Verified | 4.3.7 | Lua 5.3+ |
@@ -98,17 +98,19 @@ Run `bash build/test.sh` locally to execute the shared `utest` suite against eve
 
 ### Prerequisites
 
-- Node.js 18+ and [Lix](https://github.com/lix-pm/lix.client): `npm install -g lix`
-- Optional target runtimes: Python 3.8+, JDK 17+, Mono/.NET, g++/clang, HashLink, Lua 5.3+, PHP 8.1+, NekoVM
+- Node.js 18+ (pins [Lix](https://github.com/lix-pm/lix.client) locally in `package.json`; no global install required)
+- Optional target runtimes: Python 3.8+, JDK 17+, Mono/.NET (Haxe 4.3 only), g++/clang, HashLink, Lua 5.3+ (with `lrexlib-pcre2`, `luautf8`, `luv`), PHP 8.1+, NekoVM
 
 ### Install and run tests
 
 ```bash
-lix download
+npm ci
+npx lix download
 
 npx haxe build/test-eval.hxml
 npx haxe build/test-js.hxml
 npx haxe build/test-python.hxml
+npx haxe build/test-neko.hxml
 
 bash build/test.sh
 ```
@@ -195,34 +197,10 @@ assert hxsemver.coerce("v1.2") == "1.2.0"
 
 ## Project layout
 
-```text
-hxsemver/
-├── .haxerc                  # Pinned Haxe 4.3.7 version for Lix
-├── build.hxml               # Root build config for Haxe Language Server (Zed / VS Code)
-├── haxelib.json             # Haxelib package metadata
-├── README.md
-├── CHANGELOG.md
-├── LICENSE
-├── .github/workflows/ci.yml # Multi-target test matrix workflow
-├── haxe_libraries/          # Scoped Lix dependency definitions
-├── src/hxsemver/
-│   ├── SemverError.hx       # SemverError, Result<T, E>, and Option<T> enums
-│   ├── Version.hx           # Version abstract, ASCII digit comparison, operators
-│   ├── Comparator.hx        # Primitive comparator operators and evaluation
-│   ├── Range.hx             # Range AST nodes, RangeSet, and prerelease matching
-│   ├── Parser.hx            # Zero-regex charCodeAt version and range parser
-│   └── Semver.hx            # Public facade, inc, range helpers, sort, coerce, diff, intersects
-├── test/
-│   ├── Main.hx              # utest runner entry point
-│   ├── VersionTest.hx       # Spec precedence, leading-zero, and big-number tests
-│   ├── RangeTest.hx         # Caret, tilde, x-range, hyphen, and prerelease rule tests
-│   ├── IncTest.hx           # Increment, coerce, diff, and satisfying helper tests
-│   ├── ConformanceTest.hx   # node-semver fixtures and order/round-trip properties
-│   └── Bench.hx             # Microbenchmark for satisfies, maxSatisfying, and sort
-├── build/                   # Per-target .hxml configs (eval, js, python, jvm, cs, cpp, hl, lua, php, neko)
-├── npm/                     # JS/TS wrapper, CommonJS + ESM entry points, index.d.ts
-└── pypi/                    # Python wrapper, snake_case API, pyproject.toml
-```
+- **Core library (`src/hxsemver/`):** Pure-Haxe SemVer 2.0.0 model, zero-regex scanner/parser, comparator and range AST evaluator, and `Semver` facade with zero external runtime dependencies.
+- **Cross-ecosystem wrappers (`wrappers/`, `npm/`, `pypi/`):** Shared `HxSemverWrapper` compiled to ES6 CommonJS/ESM + TypeScript definitions (`npm/`) and Python 3.8+ with `py.typed` (`pypi/`).
+- **Tests and benchmarks (`test/`, `build/`):** Shared `utest` suite targeting 10 Haxe runtimes plus microbenchmarks (`test/Bench.hx`), orchestrated via per-target `.hxml` configs and `build/test.sh`.
+- **Toolchain and CI (`.haxerc`, `package.json`, `haxe_libraries/`, `.github/`):** Project-local Lix pinning Haxe `4.3.7` and `utest 1.13.2`, with multi-target CI and release workflows.
 
 ## Differences from node-semver
 

@@ -29,13 +29,6 @@ class PartialVersion {
 		this.patch = patch;
 		this.prerelease = prerelease != null ? prerelease : [];
 	}
-
-	public function isWildcard():Bool {
-		return switch (this.major) {
-			case None: true;
-			case Some(_): false;
-		};
-	}
 }
 
 class RangeSet {
@@ -48,10 +41,11 @@ class RangeSet {
 	}
 }
 
+@:allow(hxsemver.Semver)
 class RangeData {
 	public final raw:String;
 	public final sets:Array<RangeSet>;
-	public var cachedMinVersion:Null<Option<Version>>;
+	var cachedMinVersion:Null<Option<Version>>;
 
 	public function new(raw:String, sets:Array<RangeSet>) {
 		this.raw = raw;
@@ -60,7 +54,7 @@ class RangeData {
 	}
 }
 
-@:forward(raw, sets, cachedMinVersion)
+@:forward(raw, sets)
 abstract Range(RangeData) from RangeData to RangeData {
 	public inline function new(raw:String, sets:Array<RangeSet>) {
 		this = new RangeData(raw, sets);

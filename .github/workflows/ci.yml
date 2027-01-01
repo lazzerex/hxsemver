@@ -19,6 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+          cache: "npm"
 
       - uses: actions/setup-python@v5
         if: matrix.target == 'python'
@@ -74,13 +75,13 @@ jobs:
               ;;
           esac
 
-      - name: Install Haxe via Lix
+      - name: Install Haxe via project-local Lix
         run: |
-          npm install -g lix
-          lix download
-          if [ "${{ matrix.target }}" = "cpp" ]; then lix install haxelib:hxcpp; fi
-          if [ "${{ matrix.target }}" = "cs" ]; then lix install haxelib:hxcs; fi
-          if [ "${{ matrix.target }}" = "jvm" ]; then lix install haxelib:hxjava; fi
+          npm ci
+          npx lix download
+          if [ "${{ matrix.target }}" = "cpp" ]; then npx lix install haxelib:hxcpp#4.3.2; fi
+          if [ "${{ matrix.target }}" = "cs" ]; then npx lix install haxelib:hxcs#4.2.0; fi
+          if [ "${{ matrix.target }}" = "jvm" ]; then npx lix install haxelib:hxjava#4.2.0; fi
 
       - name: Run test suite on ${{ matrix.target }}
         run: npx haxe build/test-${{ matrix.target }}.hxml
@@ -93,38 +94,62 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+          cache: "npm"
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install Haxe via Lix
+      - name: Install Haxe via project-local Lix
         run: |
-          npm install -g lix
-          lix download
+          npm ci
+          npx lix download
 
-      - name: Verify npm package
+      - name: Verify Bench compiles
+        run: npx haxe -cp src -cp test --macro 'nullSafety("hxsemver", Strict)' -main Bench --no-output
+
+      - name: Verify npm package (CJS, ESM, pack)
         run: |
           npx haxe npm/build-npm.hxml
           node -e "
             const semver = require('./npm');
-            if (!semver.satisfies('1.4.2', '^1.2.0')) throw new Error('npm satisfies failed');
-            if (semver.inc('1.2.3', 'minor') !== '1.3.0') throw new Error('npm inc failed');
-            if (semver.coerce('v1.2') !== '1.2.0') throw new Error('npm coerce failed');
+            if (!semver.satisfies('1.4.2', '^1.2.0')) throw new Error('npm cjs satisfies failed');
+            if (semver.inc('1.2.3', 'minor') !== '1.3.0') throw new Error('npm cjs inc failed');
+            if (semver.coerce('v1.2') !== '1.2.0') throw new Error('npm cjs coerce failed');
+            if (semver.minVersion('^1.2.0') !== '1.2.0') throw new Error('npm cjs minVersion failed');
+            if (!semver.gtr('2.0.0', '^1.2.0')) throw new Error('npm cjs gtr failed');
+            const p = semver.parse('1.2.3-alpha.1+build.5');
+            if (!p || p.major !== '1' || p.prerelease[0] !== 'alpha') throw new Error('npm cjs parse failed');
           "
+          node --input-type=module -e "
+            import semver, { satisfies, inc, coerce, minVersion, gtr, parse } from './npm/index.mjs';
+            if (!satisfies('1.4.2', '^1.2.0')) throw new Error('npm esm satisfies failed');
+            if (inc('1.2.3', 'minor') !== '1.3.0') throw new Error('npm esm inc failed');
+            if (coerce('v1.2') !== '1.2.0') throw new Error('npm esm coerce failed');
+            if (minVersion('^1.2.0') !== '1.2.0') throw new Error('npm esm minVersion failed');
+            if (!gtr('2.0.0', '^1.2.0')) throw new Error('npm esm gtr failed');
+            if (semver.parse('1.2.3')?.version !== '1.2.3') throw new Error('npm esm default failed');
+          "
+          (cd npm && npm pack --dry-run)
 
-      - name: Verify PyPI package
+      - name: Verify PyPI wheel build and install
         run: |
           npx haxe pypi/build-pypi.hxml
           cp README.md pypi/README.md
           python3 -m pip install --upgrade build
-          python3 -m build pypi
-          python3 - << 'EOF'
-          import sys
-          sys.path.insert(0, "pypi")
+          (cd pypi && python3 -m build --outdir /tmp/pydist)
+          python3 -m venv /tmp/pyvenv
+          /tmp/pyvenv/bin/pip install --no-deps /tmp/pydist/*.whl
+          /tmp/pyvenv/bin/python - << 'EOF'
           import hxsemver
 
           assert hxsemver.satisfies("1.4.2", "^1.2.0") is True
           assert hxsemver.inc("1.2.3", "minor") == "1.3.0"
           assert hxsemver.coerce("v1.2") == "1.2.0"
+          assert hxsemver.min_version("^1.2.0") == "1.2.0"
+          assert hxsemver.gtr("2.0.0", "^1.2.0") is True
+          parsed = hxsemver.parse("1.2.3-alpha.1+build.5")
+          assert parsed is not None and parsed["major"] == "1"
+          assert parsed["prerelease"] == ["alpha", "1"]
+          assert parsed["build"] == ["build", "5"]
           EOF

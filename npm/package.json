@@ -1,7 +1,16 @@
 {
   "name": "hxsemver",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Spec-compliant SemVer 2.0.0 and npm-style range parser/evaluator compiled from Haxe.",
+  "homepage": "https://github.com/lazzerex/hxsemver#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lazzerex/hxsemver.git",
+    "directory": "npm"
+  },
+  "bugs": {
+    "url": "https://github.com/lazzerex/hxsemver/issues"
+  },
   "main": "./index.cjs",
   "module": "./index.mjs",
   "types": "./index.d.ts",

@@ -82,4 +82,38 @@ class RangeTest extends utest.Test {
 		Assert.isFalse(sat("3.4.5-alpha.9", ">1.2.3-alpha.3"));
 		Assert.isTrue(sat("3.4.5-alpha.9", ">1.2.3-alpha.3", true));
 	}
+
+	function testValidationFormattingAndAst() {
+		Assert.isTrue(Range.isValid("^1.2.3"));
+		Assert.isFalse(Range.isValid("1.2.3 || "));
+		Assert.isFalse(Range.isValid("invalid-range"));
+
+		switch (Range.parse("^1.2.3 || ~2.0 || 3.x || 4.0.0 - 5.0.0 || *")) {
+			case Ok(r):
+				Assert.equals(5, r.sets.length);
+				Assert.equals(">=1.2.3 <2.0.0-0 || >=2.0.0 <2.1.0-0 || >=3.0.0 <4.0.0-0 || >=4.0.0 <=5.0.0 || >=0.0.0", r.toString());
+				switch (r.sets[0].nodes[0]) {
+					case Caret("1", Some("2"), Some("3"), _): Assert.isTrue(true);
+					case _: Assert.fail("Expected Caret node");
+				}
+				switch (r.sets[1].nodes[0]) {
+					case Tilde("2", Some("0"), None, _): Assert.isTrue(true);
+					case _: Assert.fail("Expected Tilde node");
+				}
+				switch (r.sets[2].nodes[0]) {
+					case XRange(Some("3"), None, None): Assert.isTrue(true);
+					case _: Assert.fail("Expected XRange node");
+				}
+				switch (r.sets[3].nodes[0]) {
+					case Hyphen(_, _): Assert.isTrue(true);
+					case _: Assert.fail("Expected Hyphen node");
+				}
+				switch (r.sets[4].nodes[0]) {
+					case AnyVersion: Assert.isTrue(true);
+					case _: Assert.fail("Expected AnyVersion node");
+				}
+			case Err(e):
+				Assert.fail("Unexpected range error: " + Std.string(e));
+		}
+	}
 }

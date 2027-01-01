@@ -1,7 +1,7 @@
 -cp src
 -cp test
 -lib utest
---macro nullSafety("hxsemver")
+--macro nullSafety("hxsemver", Strict)
 -main Main
--lua out/lua/test.lua
--cmd lua out/lua/test.lua
+--lua out/lua/test.lua
+--cmd lua out/lua/test.lua

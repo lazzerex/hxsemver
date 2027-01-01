@@ -103,4 +103,31 @@ class VersionTest extends utest.Test {
 		Assert.isTrue(big2 < hugeMajor);
 		Assert.equals("99999999999999999999999999999.0.0-999999999999999999999998", big1.toString());
 	}
+
+	function testLooseParsingAndHelpers() {
+		var loose = unwrapOk(Version.parse("  =v01.02.03-04.alpha+b1  ", true));
+		Assert.equals("1.2.3-4.alpha+b1", loose.toString());
+		Assert.equals("1.2.3", loose.formatMain());
+		Assert.isTrue(loose.hasPrerelease());
+
+		var stable = unwrapOk(Version.parse("1.2.3"));
+		Assert.isFalse(stable.hasPrerelease());
+		Assert.equals(-1, loose.compareTo(stable));
+		Assert.equals(1, stable.compareTo(loose));
+	}
+
+	function testErrorVariants() {
+		Assert.same(Err(EmptyInput), Version.parse(""));
+		Assert.same(Err(LeadingZero("major")), Version.parse("01.2.3"));
+		Assert.same(Err(LeadingZero("minor")), Version.parse("1.02.3"));
+		Assert.same(Err(LeadingZero("patch")), Version.parse("1.2.03"));
+		Assert.same(Err(LeadingZero("prerelease")), Version.parse("1.2.3-01"));
+		Assert.same(Err(EmptyIdentifier("prerelease")), Version.parse("1.2.3-"));
+		Assert.same(Err(EmptyIdentifier("build")), Version.parse("1.2.3+"));
+		Assert.same(Err(InvalidCharacter(95, 11)), Version.parse("1.2.3-alpha_1"));
+		switch (Version.parse("1.2")) {
+			case Err(InvalidFormat(_)): Assert.isTrue(true);
+			case _: Assert.fail("Expected InvalidFormat");
+		}
+	}
 }

@@ -1,5 +1,6 @@
 package hxsemver;
 
+import haxe.ds.ArraySort;
 import hxsemver.Comparator;
 import hxsemver.Range;
 import hxsemver.SemverError;
@@ -179,7 +180,12 @@ class Semver {
 					Ok(new Version(v.major, v.minor, Parser.incDigits(v.patch), pre, []));
 				} else {
 					var nextPre = bumpPrereleaseArray(v.prerelease, baseId);
-					Ok(new Version(v.major, v.minor, v.patch, nextPre, []));
+					var cand = new Version(v.major, v.minor, v.patch, nextPre, []);
+					if (Version.compare(cand, v) <= 0) {
+						Ok(new Version(v.major, v.minor, Parser.incDigits(v.patch), nextPre, []));
+					} else {
+						Ok(cand);
+					}
 				}
 		};
 	}
@@ -258,14 +264,15 @@ class Semver {
 	}
 
 	public static function minVersion(range:Range):Option<Version> {
-		var cached = range.cachedMinVersion;
+		var data:RangeData = range;
+		var cached = data.cachedMinVersion;
 		if (cached != null) {
 			return cached;
 		}
 
 		var best:Null<Version> = null;
 		for (set in range.sets) {
-			var setMin:Null<Version> = new Version("0", "0", "0");
+			var setMin:Null<Version> = null;
 			for (comp in set.comparators) {
 				var cv = comp.version;
 				var cand:Null<Version> = switch (comp.op) {
@@ -287,6 +294,10 @@ class Semver {
 				}
 			}
 
+			if (setMin == null) {
+				setMin = new Version("0", "0", "0");
+			}
+
 			if (setMin != null) {
 				if (!Range.satisfiesSet(setMin, set.comparators, false)) {
 					var withPre = new Version(setMin.major, setMin.minor, setMin.patch, [Numeric("0")]);
@@ -304,7 +315,7 @@ class Semver {
 		}
 
 		var res = best != null ? Some(best) : None;
-		range.cachedMinVersion = res;
+		data.cachedMinVersion = res;
 		return res;
 	}
 
@@ -351,19 +362,6 @@ class Semver {
 						return false;
 					}
 					if (cmp == 0 && high.op == Lte) {
-						return false;
-					}
-					if (high.op == Lt
-						&& high.version.prerelease.length == 1
-						&& (switch (high.version.prerelease[0]) {
-							case Numeric("0"): true;
-							case _: false;
-						})
-						&& version.major == high.version.major
-						&& version.minor == high.version.minor
-						&& version.patch == high.version.patch
-						&& version.prerelease.length > 0
-						&& !includePrerelease) {
 						return false;
 					}
 
@@ -423,25 +421,32 @@ class Semver {
 		return best;
 	}
 
-	static function isSetSatisfiable(comparators:Array<Comparator>, includePrerelease:Bool):Bool {
-		var zero = new Version("0", "0", "0");
-		if (Range.satisfiesSet(zero, comparators, includePrerelease)) {
-			return true;
-		}
+	static function appendBoundaryCandidates(candidates:Array<Version>, comparators:Array<Comparator>):Void {
 		for (comp in comparators) {
 			var v = comp.version;
-			var cands = [
-				v,
-				new Version(v.major, v.minor, v.patch),
-				new Version(v.major, v.minor, Parser.incDigits(v.patch)),
-				new Version(v.major, Parser.incDigits(v.minor), "0"),
-				new Version(Parser.incDigits(v.major), "0", "0"),
-				new Version(v.major, v.minor, v.patch, [Numeric("0")])
-			];
-			for (cand in cands) {
-				if (Range.satisfiesSet(cand, comparators, includePrerelease)) {
-					return true;
-				}
+			candidates.push(v);
+			candidates.push(new Version(v.major, v.minor, v.patch));
+			candidates.push(new Version(v.major, v.minor, Parser.incDigits(v.patch)));
+			candidates.push(new Version(v.major, Parser.incDigits(v.minor), "0"));
+			candidates.push(new Version(Parser.incDigits(v.major), "0", "0"));
+			candidates.push(new Version(v.major, v.minor, v.patch, [Numeric("0")]));
+			if (v.prerelease.length > 0) {
+				var nextPre = v.prerelease.copy();
+				nextPre.push(Numeric("0"));
+				candidates.push(new Version(v.major, v.minor, v.patch, nextPre));
+			}
+		}
+	}
+
+	static function isSetSatisfiable(comparators:Array<Comparator>, includePrerelease:Bool):Bool {
+		var candidates:Array<Version> = [
+			new Version("0", "0", "0"),
+			new Version("0", "0", "0", [Numeric("0")])
+		];
+		appendBoundaryCandidates(candidates, comparators);
+		for (cand in candidates) {
+			if (Range.satisfiesSet(cand, comparators, includePrerelease)) {
+				return true;
 			}
 		}
 		return false;
@@ -489,56 +494,25 @@ class Semver {
 	}
 
 	public static function sort(versions:Array<Version>):Array<Version> {
-		return stableMergeSort(versions, false);
+		var copy = versions.copy();
+		ArraySort.sort(copy, Version.compare);
+		return copy;
 	}
 
 	public static function rsort(versions:Array<Version>):Array<Version> {
-		return stableMergeSort(versions, true);
-	}
-
-	static function stableMergeSort(arr:Array<Version>, descending:Bool):Array<Version> {
-		if (arr.length <= 1) {
-			return arr.copy();
-		}
-		var mid = arr.length >> 1;
-		var left = stableMergeSort(arr.slice(0, mid), descending);
-		var right = stableMergeSort(arr.slice(mid), descending);
-		return mergeSorted(left, right, descending);
-	}
-
-	static function mergeSorted(left:Array<Version>, right:Array<Version>, descending:Bool):Array<Version> {
-		var result:Array<Version> = [];
-		var i = 0;
-		var j = 0;
-		while (i < left.length && j < right.length) {
-			var cmp = Version.compare(left[i], right[j]);
-			var takeLeft = descending ? (cmp >= 0) : (cmp <= 0);
-			if (takeLeft) {
-				result.push(left[i]);
-				i++;
-			} else {
-				result.push(right[j]);
-				j++;
-			}
-		}
-		while (i < left.length) {
-			result.push(left[i]);
-			i++;
-		}
-		while (j < right.length) {
-			result.push(right[j]);
-			j++;
-		}
-		return result;
+		var copy = versions.copy();
+		ArraySort.sort(copy, rcompare);
+		return copy;
 	}
 
 	public static function diff(a:Version, b:Version):Option<ReleaseType> {
-		if (Version.compare(a, b) == 0) {
+		var cmp = Version.compare(a, b);
+		if (cmp == 0) {
 			return None;
 		}
 
 		var hasPre = a.prerelease.length > 0 || b.prerelease.length > 0;
-		var high = Version.compare(a, b) > 0 ? a : b;
+		var high = cmp > 0 ? a : b;
 
 		if (a.major != b.major) {
 			if (hasPre && high.minor == "0" && high.patch == "0" && high.prerelease.length > 0) {
@@ -558,84 +532,85 @@ class Semver {
 			}
 			return Some(Patch);
 		}
+		if (high.prerelease.length == 0) {
+			if (high.minor == "0" && high.patch == "0") {
+				return Some(Major);
+			}
+			if (high.patch == "0") {
+				return Some(Minor);
+			}
+			return Some(Patch);
+		}
 		return Some(Prerelease);
+	}
+
+	static inline function isAsciiDigit(c:Null<Int>):Bool {
+		return c != null && c >= 48 && c <= 57;
 	}
 
 	public static function coerce(input:String, rtl:Bool = false):Option<Version> {
 		if (input == null || input.length == 0) {
 			return None;
 		}
-
-		var matches:Array<{major:String, minor:String, patch:String}> = [];
+		if (rtl) {
+			return coerceRtl(input);
+		}
 		var i = 0;
 		while (i < input.length) {
-			var c = input.charCodeAt(i);
-			var code = c != null ? c : -1;
-			if (code >= 48 && code <= 57) {
+			if (isAsciiDigit(input.charCodeAt(i))) {
 				var start = i;
-				while (i < input.length) {
-					var dc = input.charCodeAt(i);
-					var dcode = dc != null ? dc : -1;
-					if (dcode >= 48 && dcode <= 57) i++; else break;
-				}
-				var maj = stripZeros(input.substr(start, i - start));
+				while (i < input.length && isAsciiDigit(input.charCodeAt(i))) i++;
+				var maj = Parser.stripLeadingZeros(input.substr(start, i - start));
 				var min = "0";
 				var pat = "0";
 
-				if (i < input.length && input.charCodeAt(i) == 46) {
-					var afterDot1 = i + 1;
-					if (afterDot1 < input.length) {
-						var mc = input.charCodeAt(afterDot1);
-						var mcode = mc != null ? mc : -1;
-						if (mcode >= 48 && mcode <= 57) {
-							i = afterDot1;
-							var mStart = i;
-							while (i < input.length) {
-								var dc = input.charCodeAt(i);
-								var dcode = dc != null ? dc : -1;
-								if (dcode >= 48 && dcode <= 57) i++; else break;
-							}
-							min = stripZeros(input.substr(mStart, i - mStart));
+				if (i + 1 < input.length && input.charCodeAt(i) == 46 && isAsciiDigit(input.charCodeAt(i + 1))) {
+					i++;
+					var mStart = i;
+					while (i < input.length && isAsciiDigit(input.charCodeAt(i))) i++;
+					min = Parser.stripLeadingZeros(input.substr(mStart, i - mStart));
 
-							if (i < input.length && input.charCodeAt(i) == 46) {
-								var afterDot2 = i + 1;
-								if (afterDot2 < input.length) {
-									var pc = input.charCodeAt(afterDot2);
-									var pcode = pc != null ? pc : -1;
-									if (pcode >= 48 && pcode <= 57) {
-										i = afterDot2;
-										var pStart = i;
-										while (i < input.length) {
-											var dc = input.charCodeAt(i);
-											var dcode = dc != null ? dc : -1;
-											if (dcode >= 48 && dcode <= 57) i++; else break;
-										}
-										pat = stripZeros(input.substr(pStart, i - pStart));
-									}
-								}
-							}
-						}
+					if (i + 1 < input.length && input.charCodeAt(i) == 46 && isAsciiDigit(input.charCodeAt(i + 1))) {
+						i++;
+						var pStart = i;
+						while (i < input.length && isAsciiDigit(input.charCodeAt(i))) i++;
+						pat = Parser.stripLeadingZeros(input.substr(pStart, i - pStart));
 					}
 				}
-				matches.push({major: maj, minor: min, patch: pat});
+				return Some(new Version(maj, min, pat));
+			}
+			i++;
+		}
+		return None;
+	}
+
+	static function coerceRtl(input:String):Option<Version> {
+		var i = input.length - 1;
+		while (i >= 0 && !isAsciiDigit(input.charCodeAt(i))) {
+			i--;
+		}
+		if (i < 0) {
+			return None;
+		}
+
+		var parts:Array<String> = [];
+		while (parts.length < 3 && i >= 0) {
+			var end = i + 1;
+			while (i >= 0 && isAsciiDigit(input.charCodeAt(i))) {
+				i--;
+			}
+			parts.unshift(Parser.stripLeadingZeros(input.substr(i + 1, end - (i + 1))));
+			if (i >= 1 && input.charCodeAt(i) == 46 && isAsciiDigit(input.charCodeAt(i - 1))) {
+				i--;
 			} else {
-				i++;
+				break;
 			}
 		}
 
-		if (matches.length == 0) {
-			return None;
-		}
-		var chosen = rtl ? matches[matches.length - 1] : matches[0];
-		return Some(new Version(chosen.major, chosen.minor, chosen.patch));
-	}
-
-	static function stripZeros(s:String):String {
-		var i = 0;
-		while (i < s.length - 1 && s.charCodeAt(i) == 48) {
-			i++;
-		}
-		return s.substr(i);
+		var maj = parts[0];
+		var min = parts.length > 1 ? parts[1] : "0";
+		var pat = parts.length > 2 ? parts[2] : "0";
+		return Some(new Version(maj, min, pat));
 	}
 
 	public static function intersects(r1:Range, r2:Range, includePrerelease:Bool = false):Bool {
@@ -654,18 +629,12 @@ class Semver {
 		c2:Array<Comparator>,
 		includePrerelease:Bool
 	):Bool {
-		var combined = c1.concat(c2);
-		var candidates:Array<Version> = [new Version("0", "0", "0")];
-
-		for (comp in combined) {
-			var v = comp.version;
-			candidates.push(v);
-			candidates.push(new Version(v.major, v.minor, v.patch));
-			candidates.push(new Version(v.major, v.minor, Parser.incDigits(v.patch)));
-			candidates.push(new Version(v.major, Parser.incDigits(v.minor), "0"));
-			candidates.push(new Version(Parser.incDigits(v.major), "0", "0"));
-			candidates.push(new Version(v.major, v.minor, v.patch, [Numeric("0")]));
-		}
+		var candidates:Array<Version> = [
+			new Version("0", "0", "0"),
+			new Version("0", "0", "0", [Numeric("0")])
+		];
+		appendBoundaryCandidates(candidates, c1);
+		appendBoundaryCandidates(candidates, c2);
 
 		for (cand in candidates) {
 			if (Range.satisfiesSet(cand, c1, includePrerelease)

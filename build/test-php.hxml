@@ -1,7 +1,7 @@
 -cp src
 -cp test
 -lib utest
---macro nullSafety("hxsemver")
+--macro nullSafety("hxsemver", Strict)
 -main Main
--php out/php
--cmd php out/php/index.php
+--php out/php
+--cmd php out/php/index.php

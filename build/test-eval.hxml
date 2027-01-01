@@ -1,6 +1,6 @@
 -cp src
 -cp test
 -lib utest
---macro nullSafety("hxsemver")
+--macro nullSafety("hxsemver", Strict)
 -main Main
 --interp

@@ -2,7 +2,7 @@
 -cp test
 -lib utest
 -lib hxjava
---macro nullSafety("hxsemver")
+--macro nullSafety("hxsemver", Strict)
 -main Main
 --jvm out/jvm/test.jar
--cmd java -jar out/jvm/test.jar
+--cmd java -jar out/jvm/test.jar

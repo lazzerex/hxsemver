@@ -1,0 +1,17 @@
+{
+  "name": "hxsemver-workspace",
+  "private": true,
+  "devDependencies": {
+    "lix": "17.1.0"
+  },
+  "scripts": {
+    "setup": "lix download",
+    "test:eval": "haxe build/test-eval.hxml",
+    "test:js": "haxe build/test-js.hxml",
+    "test:python": "haxe build/test-python.hxml",
+    "test:neko": "haxe build/test-neko.hxml",
+    "test:all": "bash build/test.sh",
+    "build:npm": "haxe npm/build-npm.hxml",
+    "build:pypi": "haxe pypi/build-pypi.hxml"
+  }
+}

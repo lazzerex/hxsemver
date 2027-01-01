@@ -1,7 +1,7 @@
 -cp src
 -cp test
 -lib utest
---macro nullSafety("hxsemver")
+--macro nullSafety("hxsemver", Strict)
 -main Main
--neko out/neko/test.n
--cmd neko out/neko/test.n
+--neko out/neko/test.n
+--cmd neko out/neko/test.n

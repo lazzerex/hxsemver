@@ -1,7 +1,7 @@
 -cp src
 -cp test
 -lib utest
---macro nullSafety("hxsemver")
+--macro nullSafety("hxsemver", Strict)
 -main Main
--hl out/hl/test.hl
--cmd hl out/hl/test.hl
+--hl out/hl/test.hl
+--cmd hl out/hl/test.hl

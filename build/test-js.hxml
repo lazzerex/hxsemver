@@ -1,7 +1,7 @@
 -cp src
 -cp test
 -lib utest
---macro nullSafety("hxsemver")
+--macro nullSafety("hxsemver", Strict)
 -main Main
--js out/js/test.js
--cmd node out/js/test.js
+--js out/js/test.js
+--cmd node out/js/test.js

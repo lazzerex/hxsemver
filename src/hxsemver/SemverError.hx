@@ -7,7 +7,6 @@ enum SemverError {
 	InvalidCharacter(charCode:Int, position:Int);
 	EmptyIdentifier(context:String);
 	InvalidRange(reason:String);
-	InvalidReleaseType(releaseType:String);
 }
 
 enum Result<T, E> {

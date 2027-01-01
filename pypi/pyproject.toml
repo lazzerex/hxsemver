@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hxsemver"
-version = "0.2.0"
+version = "0.3.0"
 description = "Spec-compliant SemVer 2.0.0 and npm-style range parser/evaluator compiled from Haxe."
 readme = "README.md"
 requires-python = ">=3.8"
@@ -16,6 +16,14 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 
+[project.urls]
+Homepage = "https://github.com/lazzerex/hxsemver"
+Repository = "https://github.com/lazzerex/hxsemver"
+Issues = "https://github.com/lazzerex/hxsemver/issues"
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["hxsemver*"]
+
+[tool.setuptools.package-data]
+hxsemver = ["py.typed"]
