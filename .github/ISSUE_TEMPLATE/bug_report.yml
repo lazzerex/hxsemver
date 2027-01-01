@@ -1,0 +1,48 @@
+name: Bug report
+description: Report a SemVer parsing, range evaluation, target, or wrapper bug
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected instead.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package / Ecosystem
+      options:
+        - Haxe (haxelib / source)
+        - npm (JavaScript / TypeScript)
+        - PyPI (Python)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: hxsemver version
+      placeholder: "0.2.0"
+    validations:
+      required: true
+
+  - type: input
+    id: runtime
+    attributes:
+      label: Haxe version and target runtime
+      placeholder: "Haxe 4.3.7, Node 20 / Python 3.12 / Eval / C++"
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Paste the exact version string, range expression, and function call.
+      render: haxe
+    validations:
+      required: true

@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest an API addition, spec behavior, or target improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: Explain what you are trying to do and why current APIs do not cover it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior or API
+      description: Include Haxe, npm, and/or PyPI signatures if applicable.
+    validations:
+      required: true
+
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: SemVer 2.0.0 / node-semver notes
+      description: Note whether this aligns with SemVer 2.0.0, node-semver, or is Haxe-specific.
+    validations:
+      required: false
