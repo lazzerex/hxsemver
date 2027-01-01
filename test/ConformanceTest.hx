@@ -180,6 +180,8 @@ class ConformanceTest extends utest.Test {
 
 		var r12 = mustRange("^1.2.0");
 		Assert.isTrue(Semver.gtr(mustParse("2.0.0"), r12));
+		Assert.isTrue(Semver.gtr(mustParse("2.0.0-alpha.1"), r12, false));
+		Assert.isTrue(Semver.gtr(mustParse("2.0.0-alpha.1"), r12, true));
 		Assert.isFalse(Semver.gtr(mustParse("1.5.0"), r12));
 		Assert.isFalse(Semver.gtr(mustParse("1.1.0"), r12));
 

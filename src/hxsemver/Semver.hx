@@ -362,19 +362,6 @@ class Semver {
 					if (cmp == 0 && high.op == Lte) {
 						return false;
 					}
-					if (high.op == Lt
-						&& high.version.prerelease.length == 1
-						&& (switch (high.version.prerelease[0]) {
-							case Numeric("0"): true;
-							case _: false;
-						})
-						&& version.major == high.version.major
-						&& version.minor == high.version.minor
-						&& version.patch == high.version.patch
-						&& version.prerelease.length > 0
-						&& !includePrerelease) {
-						return false;
-					}
 
 				case Lo:
 					var low = lowComparator(set.comparators);
