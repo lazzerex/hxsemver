@@ -1,5 +1,6 @@
 package hxsemver;
 
+import haxe.ds.ArraySort;
 import hxsemver.Comparator;
 import hxsemver.Range;
 import hxsemver.SemverError;
@@ -493,47 +494,15 @@ class Semver {
 	}
 
 	public static function sort(versions:Array<Version>):Array<Version> {
-		return stableMergeSort(versions, false);
+		var copy = versions.copy();
+		ArraySort.sort(copy, Version.compare);
+		return copy;
 	}
 
 	public static function rsort(versions:Array<Version>):Array<Version> {
-		return stableMergeSort(versions, true);
-	}
-
-	static function stableMergeSort(arr:Array<Version>, descending:Bool):Array<Version> {
-		if (arr.length <= 1) {
-			return arr.copy();
-		}
-		var mid = arr.length >> 1;
-		var left = stableMergeSort(arr.slice(0, mid), descending);
-		var right = stableMergeSort(arr.slice(mid), descending);
-		return mergeSorted(left, right, descending);
-	}
-
-	static function mergeSorted(left:Array<Version>, right:Array<Version>, descending:Bool):Array<Version> {
-		var result:Array<Version> = [];
-		var i = 0;
-		var j = 0;
-		while (i < left.length && j < right.length) {
-			var cmp = Version.compare(left[i], right[j]);
-			var takeLeft = descending ? (cmp >= 0) : (cmp <= 0);
-			if (takeLeft) {
-				result.push(left[i]);
-				i++;
-			} else {
-				result.push(right[j]);
-				j++;
-			}
-		}
-		while (i < left.length) {
-			result.push(left[i]);
-			i++;
-		}
-		while (j < right.length) {
-			result.push(right[j]);
-			j++;
-		}
-		return result;
+		var copy = versions.copy();
+		ArraySort.sort(copy, rcompare);
+		return copy;
 	}
 
 	public static function diff(a:Version, b:Version):Option<ReleaseType> {
@@ -591,7 +560,7 @@ class Semver {
 			if (isAsciiDigit(input.charCodeAt(i))) {
 				var start = i;
 				while (i < input.length && isAsciiDigit(input.charCodeAt(i))) i++;
-				var maj = stripZeros(input.substr(start, i - start));
+				var maj = Parser.stripLeadingZeros(input.substr(start, i - start));
 				var min = "0";
 				var pat = "0";
 
@@ -599,13 +568,13 @@ class Semver {
 					i++;
 					var mStart = i;
 					while (i < input.length && isAsciiDigit(input.charCodeAt(i))) i++;
-					min = stripZeros(input.substr(mStart, i - mStart));
+					min = Parser.stripLeadingZeros(input.substr(mStart, i - mStart));
 
 					if (i + 1 < input.length && input.charCodeAt(i) == 46 && isAsciiDigit(input.charCodeAt(i + 1))) {
 						i++;
 						var pStart = i;
 						while (i < input.length && isAsciiDigit(input.charCodeAt(i))) i++;
-						pat = stripZeros(input.substr(pStart, i - pStart));
+						pat = Parser.stripLeadingZeros(input.substr(pStart, i - pStart));
 					}
 				}
 				return Some(new Version(maj, min, pat));
@@ -630,7 +599,7 @@ class Semver {
 			while (i >= 0 && isAsciiDigit(input.charCodeAt(i))) {
 				i--;
 			}
-			parts.unshift(stripZeros(input.substr(i + 1, end - (i + 1))));
+			parts.unshift(Parser.stripLeadingZeros(input.substr(i + 1, end - (i + 1))));
 			if (i >= 1 && input.charCodeAt(i) == 46 && isAsciiDigit(input.charCodeAt(i - 1))) {
 				i--;
 			} else {
@@ -642,14 +611,6 @@ class Semver {
 		var min = parts.length > 1 ? parts[1] : "0";
 		var pat = parts.length > 2 ? parts[2] : "0";
 		return Some(new Version(maj, min, pat));
-	}
-
-	static function stripZeros(s:String):String {
-		var i = 0;
-		while (i < s.length - 1 && s.charCodeAt(i) == 48) {
-			i++;
-		}
-		return s.substr(i);
 	}
 
 	public static function intersects(r1:Range, r2:Range, includePrerelease:Bool = false):Bool {

@@ -76,7 +76,7 @@ class Parser {
 		return true;
 	}
 
-	static function stripLeadingZeros(s:String):String {
+	public static function stripLeadingZeros(s:String):String {
 		var i = 0;
 		while (i < s.length - 1 && codeAt(s, i) == CODE_0) {
 			i++;

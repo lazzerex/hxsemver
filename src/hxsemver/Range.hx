@@ -29,13 +29,6 @@ class PartialVersion {
 		this.patch = patch;
 		this.prerelease = prerelease != null ? prerelease : [];
 	}
-
-	public function isWildcard():Bool {
-		return switch (this.major) {
-			case None: true;
-			case Some(_): false;
-		};
-	}
 }
 
 class RangeSet {
