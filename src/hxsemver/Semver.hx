@@ -536,12 +536,13 @@ class Semver {
 	}
 
 	public static function diff(a:Version, b:Version):Option<ReleaseType> {
-		if (Version.compare(a, b) == 0) {
+		var cmp = Version.compare(a, b);
+		if (cmp == 0) {
 			return None;
 		}
 
 		var hasPre = a.prerelease.length > 0 || b.prerelease.length > 0;
-		var high = Version.compare(a, b) > 0 ? a : b;
+		var high = cmp > 0 ? a : b;
 
 		if (a.major != b.major) {
 			if (hasPre && high.minor == "0" && high.patch == "0" && high.prerelease.length > 0) {
@@ -558,6 +559,15 @@ class Semver {
 		if (a.patch != b.patch) {
 			if (hasPre && high.prerelease.length > 0) {
 				return Some(Prepatch);
+			}
+			return Some(Patch);
+		}
+		if (high.prerelease.length == 0) {
+			if (high.minor == "0" && high.patch == "0") {
+				return Some(Major);
+			}
+			if (high.patch == "0") {
+				return Some(Minor);
 			}
 			return Some(Patch);
 		}

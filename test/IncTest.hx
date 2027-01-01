@@ -4,6 +4,7 @@ import utest.Assert;
 import hxsemver.Version;
 import hxsemver.Range;
 import hxsemver.Semver;
+import hxsemver.SemverError;
 
 class IncTest extends utest.Test {
 	function mustParse(s:String):Version {
@@ -87,5 +88,13 @@ class IncTest extends utest.Test {
 			case Some(Minor): Assert.isTrue(true);
 			case _: Assert.fail("Expected Minor diff");
 		}
+		Assert.same(Some(Patch), Semver.diff(mustParse("1.2.3-alpha"), mustParse("1.2.3")));
+		Assert.same(Some(Minor), Semver.diff(mustParse("1.2.0-alpha"), mustParse("1.2.0")));
+		Assert.same(Some(Major), Semver.diff(mustParse("1.0.0-alpha"), mustParse("1.0.0")));
+		Assert.same(Some(Prerelease), Semver.diff(mustParse("1.2.3-alpha"), mustParse("1.2.3-beta")));
+		Assert.same(Some(Premajor), Semver.diff(mustParse("1.0.0"), mustParse("2.0.0-alpha")));
+		Assert.same(Some(Preminor), Semver.diff(mustParse("1.0.0"), mustParse("1.1.0-alpha")));
+		Assert.same(Some(Prepatch), Semver.diff(mustParse("1.0.0"), mustParse("1.0.1-alpha")));
+		Assert.same(None, Semver.diff(mustParse("1.2.3+a"), mustParse("1.2.3+b")));
 	}
 }
