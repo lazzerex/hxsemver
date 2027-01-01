@@ -85,7 +85,7 @@ JavaScript/TypeScript and Python.
 | **JavaScript (Node)** | `build/test-js.hxml` | Verified | 4.3.7 | Node.js |
 | **Python 3** | `build/test-python.hxml` | Verified | 4.3.7 | Python 3.8+ |
 | **JVM** | `build/test-jvm.hxml` | Verified | 4.3.7 | Java 17+ (`hxjava`) |
-| **C#** | `build/test-cs.hxml` | Verified | 4.3.7 | Mono / .NET (`hxcs`) |
+| **C#** | `build/test-cs.hxml` | Verified (Haxe 4.3 only; dropped in Haxe 5) | 4.3.7 | Mono / .NET (`hxcs`) |
 | **C++** | `build/test-cpp.hxml` | Verified | 4.3.7 | `hxcpp` + g++/clang |
 | **HashLink** | `build/test-hl.hxml` | Verified | 4.3.7 | HashLink (`hl`) |
 | **Lua** | `build/test-lua.hxml` | Verified | 4.3.7 | Lua 5.3+ |
@@ -98,17 +98,19 @@ Run `bash build/test.sh` locally to execute the shared `utest` suite against eve
 
 ### Prerequisites
 
-- Node.js 18+ and [Lix](https://github.com/lix-pm/lix.client): `npm install -g lix`
-- Optional target runtimes: Python 3.8+, JDK 17+, Mono/.NET, g++/clang, HashLink, Lua 5.3+, PHP 8.1+, NekoVM
+- Node.js 18+ (pins [Lix](https://github.com/lix-pm/lix.client) locally in `package.json`; no global install required)
+- Optional target runtimes: Python 3.8+, JDK 17+, Mono/.NET (Haxe 4.3 only), g++/clang, HashLink, Lua 5.3+ (with `lrexlib-pcre2`, `luautf8`, `luv`), PHP 8.1+, NekoVM
 
 ### Install and run tests
 
 ```bash
-lix download
+npm ci
+npx lix download
 
 npx haxe build/test-eval.hxml
 npx haxe build/test-js.hxml
 npx haxe build/test-python.hxml
+npx haxe build/test-neko.hxml
 
 bash build/test.sh
 ```
