@@ -432,25 +432,32 @@ class Semver {
 		return best;
 	}
 
-	static function isSetSatisfiable(comparators:Array<Comparator>, includePrerelease:Bool):Bool {
-		var zero = new Version("0", "0", "0");
-		if (Range.satisfiesSet(zero, comparators, includePrerelease)) {
-			return true;
-		}
+	static function appendBoundaryCandidates(candidates:Array<Version>, comparators:Array<Comparator>):Void {
 		for (comp in comparators) {
 			var v = comp.version;
-			var cands = [
-				v,
-				new Version(v.major, v.minor, v.patch),
-				new Version(v.major, v.minor, Parser.incDigits(v.patch)),
-				new Version(v.major, Parser.incDigits(v.minor), "0"),
-				new Version(Parser.incDigits(v.major), "0", "0"),
-				new Version(v.major, v.minor, v.patch, [Numeric("0")])
-			];
-			for (cand in cands) {
-				if (Range.satisfiesSet(cand, comparators, includePrerelease)) {
-					return true;
-				}
+			candidates.push(v);
+			candidates.push(new Version(v.major, v.minor, v.patch));
+			candidates.push(new Version(v.major, v.minor, Parser.incDigits(v.patch)));
+			candidates.push(new Version(v.major, Parser.incDigits(v.minor), "0"));
+			candidates.push(new Version(Parser.incDigits(v.major), "0", "0"));
+			candidates.push(new Version(v.major, v.minor, v.patch, [Numeric("0")]));
+			if (v.prerelease.length > 0) {
+				var nextPre = v.prerelease.copy();
+				nextPre.push(Numeric("0"));
+				candidates.push(new Version(v.major, v.minor, v.patch, nextPre));
+			}
+		}
+	}
+
+	static function isSetSatisfiable(comparators:Array<Comparator>, includePrerelease:Bool):Bool {
+		var candidates:Array<Version> = [
+			new Version("0", "0", "0"),
+			new Version("0", "0", "0", [Numeric("0")])
+		];
+		appendBoundaryCandidates(candidates, comparators);
+		for (cand in candidates) {
+			if (Range.satisfiesSet(cand, comparators, includePrerelease)) {
+				return true;
 			}
 		}
 		return false;
@@ -663,18 +670,12 @@ class Semver {
 		c2:Array<Comparator>,
 		includePrerelease:Bool
 	):Bool {
-		var combined = c1.concat(c2);
-		var candidates:Array<Version> = [new Version("0", "0", "0")];
-
-		for (comp in combined) {
-			var v = comp.version;
-			candidates.push(v);
-			candidates.push(new Version(v.major, v.minor, v.patch));
-			candidates.push(new Version(v.major, v.minor, Parser.incDigits(v.patch)));
-			candidates.push(new Version(v.major, Parser.incDigits(v.minor), "0"));
-			candidates.push(new Version(Parser.incDigits(v.major), "0", "0"));
-			candidates.push(new Version(v.major, v.minor, v.patch, [Numeric("0")]));
-		}
+		var candidates:Array<Version> = [
+			new Version("0", "0", "0"),
+			new Version("0", "0", "0", [Numeric("0")])
+		];
+		appendBoundaryCandidates(candidates, c1);
+		appendBoundaryCandidates(candidates, c2);
 
 		for (cand in candidates) {
 			if (Range.satisfiesSet(cand, c1, includePrerelease)
