@@ -33,16 +33,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-          registry-url: "https://registry.npmjs.org"
+          cache: "npm"
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install Haxe via Lix
+      - name: Install Haxe via project-local Lix
         run: |
-          npm install -g lix
-          lix download
+          npm ci
+          npx lix download
 
       - name: Calculate and verify version
         id: version
@@ -110,7 +110,7 @@ jobs:
           npx haxe pypi/build-pypi.hxml
           cp README.md pypi/README.md
           python3 -m pip install --upgrade build twine
-          python3 -m build pypi --outdir dist
+          (cd pypi && python3 -m build --outdir ../dist)
           twine check dist/*.whl dist/*.tar.gz
 
           (cd dist && sha256sum * > SHA256SUMS.txt)
