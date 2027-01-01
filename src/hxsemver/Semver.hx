@@ -263,7 +263,8 @@ class Semver {
 	}
 
 	public static function minVersion(range:Range):Option<Version> {
-		var cached = range.cachedMinVersion;
+		var data:RangeData = range;
+		var cached = data.cachedMinVersion;
 		if (cached != null) {
 			return cached;
 		}
@@ -313,7 +314,7 @@ class Semver {
 		}
 
 		var res = best != null ? Some(best) : None;
-		range.cachedMinVersion = res;
+		data.cachedMinVersion = res;
 		return res;
 	}
 
