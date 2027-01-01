@@ -574,73 +574,73 @@ class Semver {
 		return Some(Prerelease);
 	}
 
+	static inline function isAsciiDigit(c:Null<Int>):Bool {
+		return c != null && c >= 48 && c <= 57;
+	}
+
 	public static function coerce(input:String, rtl:Bool = false):Option<Version> {
 		if (input == null || input.length == 0) {
 			return None;
 		}
-
-		var matches:Array<{major:String, minor:String, patch:String}> = [];
+		if (rtl) {
+			return coerceRtl(input);
+		}
 		var i = 0;
 		while (i < input.length) {
-			var c = input.charCodeAt(i);
-			var code = c != null ? c : -1;
-			if (code >= 48 && code <= 57) {
+			if (isAsciiDigit(input.charCodeAt(i))) {
 				var start = i;
-				while (i < input.length) {
-					var dc = input.charCodeAt(i);
-					var dcode = dc != null ? dc : -1;
-					if (dcode >= 48 && dcode <= 57) i++; else break;
-				}
+				while (i < input.length && isAsciiDigit(input.charCodeAt(i))) i++;
 				var maj = stripZeros(input.substr(start, i - start));
 				var min = "0";
 				var pat = "0";
 
-				if (i < input.length && input.charCodeAt(i) == 46) {
-					var afterDot1 = i + 1;
-					if (afterDot1 < input.length) {
-						var mc = input.charCodeAt(afterDot1);
-						var mcode = mc != null ? mc : -1;
-						if (mcode >= 48 && mcode <= 57) {
-							i = afterDot1;
-							var mStart = i;
-							while (i < input.length) {
-								var dc = input.charCodeAt(i);
-								var dcode = dc != null ? dc : -1;
-								if (dcode >= 48 && dcode <= 57) i++; else break;
-							}
-							min = stripZeros(input.substr(mStart, i - mStart));
+				if (i + 1 < input.length && input.charCodeAt(i) == 46 && isAsciiDigit(input.charCodeAt(i + 1))) {
+					i++;
+					var mStart = i;
+					while (i < input.length && isAsciiDigit(input.charCodeAt(i))) i++;
+					min = stripZeros(input.substr(mStart, i - mStart));
 
-							if (i < input.length && input.charCodeAt(i) == 46) {
-								var afterDot2 = i + 1;
-								if (afterDot2 < input.length) {
-									var pc = input.charCodeAt(afterDot2);
-									var pcode = pc != null ? pc : -1;
-									if (pcode >= 48 && pcode <= 57) {
-										i = afterDot2;
-										var pStart = i;
-										while (i < input.length) {
-											var dc = input.charCodeAt(i);
-											var dcode = dc != null ? dc : -1;
-											if (dcode >= 48 && dcode <= 57) i++; else break;
-										}
-										pat = stripZeros(input.substr(pStart, i - pStart));
-									}
-								}
-							}
-						}
+					if (i + 1 < input.length && input.charCodeAt(i) == 46 && isAsciiDigit(input.charCodeAt(i + 1))) {
+						i++;
+						var pStart = i;
+						while (i < input.length && isAsciiDigit(input.charCodeAt(i))) i++;
+						pat = stripZeros(input.substr(pStart, i - pStart));
 					}
 				}
-				matches.push({major: maj, minor: min, patch: pat});
+				return Some(new Version(maj, min, pat));
+			}
+			i++;
+		}
+		return None;
+	}
+
+	static function coerceRtl(input:String):Option<Version> {
+		var i = input.length - 1;
+		while (i >= 0 && !isAsciiDigit(input.charCodeAt(i))) {
+			i--;
+		}
+		if (i < 0) {
+			return None;
+		}
+
+		var parts:Array<String> = [];
+		while (parts.length < 3 && i >= 0) {
+			var end = i + 1;
+			while (i >= 0 && isAsciiDigit(input.charCodeAt(i))) {
+				i--;
+			}
+			parts.unshift(stripZeros(input.substr(i + 1, end - (i + 1))));
+			if (i >= 1 && input.charCodeAt(i) == 46 && isAsciiDigit(input.charCodeAt(i - 1))) {
+				i--;
 			} else {
-				i++;
+				break;
 			}
 		}
 
-		if (matches.length == 0) {
-			return None;
-		}
-		var chosen = rtl ? matches[matches.length - 1] : matches[0];
-		return Some(new Version(chosen.major, chosen.minor, chosen.patch));
+		var maj = parts[0];
+		var min = parts.length > 1 ? parts[1] : "0";
+		var pat = parts.length > 2 ? parts[2] : "0";
+		return Some(new Version(maj, min, pat));
 	}
 
 	static function stripZeros(s:String):String {

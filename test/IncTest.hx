@@ -83,6 +83,28 @@ class IncTest extends utest.Test {
 			case Some(v): Assert.equals("42.6.7", v.toString());
 			case None: Assert.fail("Expected coerce 42.6.7.9.3-alpha");
 		}
+		switch (Semver.coerce("001.002.003")) {
+			case Some(v): Assert.equals("1.2.3", v.toString());
+			case None: Assert.fail("Expected coerce 001.002.003");
+		}
+		switch (Semver.coerce("1.2.3.4", true)) {
+			case Some(v): Assert.equals("2.3.4", v.toString());
+			case None: Assert.fail("Expected rtl coerce 1.2.3.4");
+		}
+		switch (Semver.coerce("1.2.3.4.5.6", true)) {
+			case Some(v): Assert.equals("4.5.6", v.toString());
+			case None: Assert.fail("Expected rtl coerce 1.2.3.4.5.6");
+		}
+		switch (Semver.coerce("a1.2b3.4.5c", true)) {
+			case Some(v): Assert.equals("3.4.5", v.toString());
+			case None: Assert.fail("Expected rtl coerce a1.2b3.4.5c");
+		}
+		switch (Semver.coerce("foo 1.2 bar 3.4", true)) {
+			case Some(v): Assert.equals("3.4.0", v.toString());
+			case None: Assert.fail("Expected rtl coerce foo 1.2 bar 3.4");
+		}
+		Assert.same(None, Semver.coerce("no-digits", false));
+		Assert.same(None, Semver.coerce("no-digits", true));
 
 		switch (Semver.diff(mustParse("1.2.3"), mustParse("1.3.0"))) {
 			case Some(Minor): Assert.isTrue(true);
